@@ -36,7 +36,13 @@ async function test(){
   deny('send',{email})
   cfg.MODE='LIVE'
   deny('send',{email:owner})
+  delete cfg.ADMIN_SUB
   deny('login',{portal:'admin',token:token()})
+  assert.equal(cfg.ADMIN_SUB,undefined)
+  deny('login',{portal:'admin',token:token(owner,{email_verified:false})})
+  assert.equal(cfg.ADMIN_SUB,undefined)
+  assert(post('login',{portal:'admin',token:token(owner)}).ok)
+  assert.equal(cfg.ADMIN_SUB,'official')
   deny('login',{portal:'admin',token:token(owner,{sub:'other'})})
   deny('login',{portal:'participant',token:token()+'bad'})
   for(const bad of [{exp:0},{aud:'other'},{email_verified:false},{iss:'bad'}])deny('login',{portal:'participant',token:token(email,bad)})

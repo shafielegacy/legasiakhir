@@ -78,8 +78,12 @@ function handle(q){
     const email=authAction?(google?google.email:emailKey(q.email)):session.email
     const admin=q.action==='login'?q.portal==='admin':!authAction&&session.admin
     if(admin){
-      if(google)check(google.rawEmail===ADMIN&&google.sub===cfg.ADMIN_SUB)
-      else check(session.sub===cfg.ADMIN_SUB&&email===ADMIN)
+      const pinned=props.getProperty('ADMIN_SUB')
+      if(google){
+        check(google.rawEmail===ADMIN&&(typeof google.sub==='string')&&google.sub.length<=128)
+        if(pinned)check(google.sub===pinned)
+        else props.setProperty('ADMIN_SUB',google.sub)
+      }else check(pinned&&session.sub===pinned&&email===ADMIN)
     }else check(email!==ADMIN)
     const id=mac('identity:'+email)
     const otpKey='otp:'+id
