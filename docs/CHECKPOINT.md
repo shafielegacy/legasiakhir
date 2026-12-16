@@ -23,3 +23,7 @@ Apps Script web app v1 was deployed and its public health endpoint returned the 
 ## PWA, syarat umur dan slip bank
 
 Backend v3 memeriksa umur pada 23 Januari 2027 melalui enam digit tarikh lahir. IC penuh tidak dihantar dan hanya umur disimpan. Slip JPG, PNG dan PDF sehingga 1 MB disimpan dalam tab peribadi `SlipBayaran`, disemak admin rasmi dan boleh dihantar semula selepas penolakan. Tiada transaksi automatik. Ujian simulasi meliputi ambang umur, pemilikan slip dan keputusan semakan.
+
+## Google sahaja
+
+Apps Script v4 menggunakan Google Sign-In bagi penjaga dan pentadbir. Laluan API penghantaran dan pengesahan OTP telah dibuang. Portal PWA 1.1.1 memaparkan log masuk Google sahaja.

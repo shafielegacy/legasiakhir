@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.1.0">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.1.1">
+<link rel="stylesheet" href="style.css?v=1.1.1">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.1.0" defer></script>
+<script src="app.js?v=1.1.1" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -45,9 +45,6 @@
 <div id="login" hidden>
 <label><input type="checkbox" id="admin"> Pentadbir · Google sahaja</label>
 <div id="google"></div>
-<details id="alternative"><summary>Peserta tanpa Google · Kod e-mel</summary>
-<form id="send"><label>E-mel<input type="email" required id="email"></label><button>Hantar kod</button></form>
-<form id="verify" hidden><label>Kod 6 digit · sah 5 minit<input id="code" required pattern="[0-9]{6}" autocomplete="one-time-code" inputmode="numeric"></label><button>Sahkan</button></form></details>
 </div>
 <div id="account" hidden><button id="logout">Log keluar</button>
 <h3 id="heading"></h3><ul id="records"></ul>

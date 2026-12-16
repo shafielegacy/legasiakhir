@@ -12,6 +12,9 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       body:JSON.stringify({...auth,...data,action})})
     const value=await res.json()
     if(!value.ok)throw Error(({AGE:'Peserta mesti genap 10 tahun pada 23 Januari 2027.',
+      ADMIN_LOGIN:'Log masuk pentadbir gagal. Pilih akaun rasmi Syafie Legacy dan cuba semula.',
+      GOOGLE_LOGIN:'Log masuk Google gagal. Cuba semula dengan akaun Google yang disahkan.',
+      SESSION:'Sesi tamat atau tidak sah. Log masuk semula.',
       MYKAD:'Tarikh lahir dalam nombor MyKad atau MyKid tidak sah.',
       SLIP:'Slip mesti berupa JPG, PNG atau PDF dengan saiz maksimum 1 MB.',
       SLIP_STATUS:'Status slip sudah berubah. Muat semula senarai.'})[value.code]||'')
@@ -90,7 +93,6 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     }))
     el('message').textContent=result.rows.length+' peserta berdaftar.'
   }
-  el('admin').onchange=()=>{el('alternative').hidden=el('admin').checked}
   const script=document.createElement('script')
   script.src='https://accounts.google.com/gsi/client'
   script.onload=()=>{
@@ -104,19 +106,6 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   }
   document.head.append(script)
   function submit(id,fn){el(id).onsubmit=e=>{e.preventDefault();run(fn)}}
-  submit('send',async()=>{
-    await request('send',{email:el('email').value})
-    el('verify').hidden=false
-    el('send').querySelector('button').disabled=true
-    setTimeout(()=>el('send').querySelector('button').disabled=false,60000)
-    el('message').textContent='Semak e-mel anda. Hantar semula selepas 60 saat.'
-  })
-  submit('verify',async()=>{
-    const code=el('code').value
-    el('code').value=''
-    auth={session:(await request('verify',{email:el('email').value,code})).session}
-    show(await request('list'))
-  })
   submit('register',async()=>{
     const field=el('mykad')
     const digits=field.value.replaceAll('-','')

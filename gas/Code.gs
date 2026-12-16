@@ -68,12 +68,15 @@ function doGet(){
   return ContentService.createTextOutput(JSON.stringify({ok:true,service:'Legasi Akhir 2027'})).setMimeType(ContentService.MimeType.JSON)
 }
 function doPost(e){
+  let request
   let result={ok:false}
   try{
     check(e.postData.contents.length<1400000)
-    result={ok:true,...handle(JSON.parse(e.postData.contents))}
+    request=JSON.parse(e.postData.contents)
+    result={ok:true,...handle(request)}
   }catch(error){
-    if(['AGE','MYKAD','SLIP','SLIP_STATUS'].includes(error.message))result.code=error.message
+    if(['AGE','MYKAD','SLIP','SLIP_STATUS','SESSION'].includes(error.message))result.code=error.message
+    else if(request?.action==='login')result.code=request.portal==='admin'?'ADMIN_LOGIN':'GOOGLE_LOGIN'
   }
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON)
 }
@@ -90,10 +93,10 @@ function handle(q){
     const now=Date.now(), cache=CacheService.getScriptCache()
     const sessionKey=typeof q.session==='string'&&/^[a-f0-9]{64}$/.test(q.session)?mac('key:'+q.session):null
     const session=sessionKey?JSON.parse(cache.get(sessionKey)||'null'):null
-    const authAction=['login','send','verify'].includes(q.action)
-    if(!authAction)check(session&&session.end>now)
+    const authAction=q.action==='login'
+    if(!authAction&&(!session||session.end<=now))throw Error('SESSION')
     if(q.action==='login')check(google&&['admin','participant'].includes(q.portal))
-    const email=authAction?(google?google.email:emailKey(q.email)):session.email
+    const email=authAction?google.email:session.email
     const admin=q.action==='login'?q.portal==='admin':!authAction&&session.admin
     if(admin){
       const pinned=props.getProperty('ADMIN_SUB')
@@ -104,7 +107,6 @@ function handle(q){
       }else check(pinned&&session.sub===pinned&&email===ADMIN)
     }else check(email!==ADMIN)
     const id=mac('identity:'+email)
-    const otpKey='otp:'+id
     function saveSession(key,actor){
       const ttl=actor.admin?1800:3600
       cache.put(key,JSON.stringify({...actor,end:now+ttl*1000}),ttl)
@@ -120,40 +122,6 @@ function handle(q){
     if(q.action==='login'){
       audit(admin?'adminLogin':'participantLogin')
       return createSession(google.sub)
-    }
-    if(q.action==='send'){
-      check(!google)
-      const rateKey='rate'
-      const rate=JSON.parse(props.getProperty(rateKey)||'{}')
-      for(const k in rate)if(rate[k].until<=now)delete rate[k]
-      for(const k of ['all',id]){
-        const r=rate[k]||(rate[k]={count:0,until:now+3600000})
-        check(r.count<(k==='all'?50:5) && (k==='all'||!r.last||now-r.last>=60000))
-        r.count++
-        r.last=now
-      }
-      check(!cache.get('cool:'+id))
-      props.setProperty(rateKey,JSON.stringify(rate))
-      cache.put('cool:'+id,'1',60)
-      const salt=Utilities.getUuid()
-      const code=String(parseInt(mac('generate:'+salt).slice(0,12),16)%1000000).padStart(6,'0')
-      cache.put(otpKey,JSON.stringify({salt,digest:mac(id+salt+code),tries:0,end:now+300000}),300)
-      audit('send')
-      MailApp.sendEmail(email,'Legasi Akhir 2027', 'Kod anda '+code+' sah selama 5 minit. Jangan kongsi kod ini.')
-      return {}
-    }
-    if(q.action==='verify'){
-      check(!google)
-      const row=JSON.parse(cache.get(otpKey)||'null')
-      check(row && row.end>now && row.tries<5)
-      cache.remove(otpKey)
-      if(!/^\d{6}$/.test(q.code)||!same(row.digest,mac(id+row.salt+q.code))){
-        if(++row.tries<5)cache.put(otpKey,JSON.stringify(row),300)
-        audit('invalid')
-        throw Error()
-      }
-      audit('verified')
-      return createSession()
     }
     if(q.action==='logout'){
       cache.remove(sessionKey)

@@ -62,15 +62,8 @@ async function test(){
   deny('login',{portal:'admin',token:token(owner,{sub:'other'})})
   deny('login',{portal:'participant',token:token()+'bad'})
   for(const bad of [{exp:0},{aud:'other'},{email_verified:false},{iss:'bad'}])deny('login',{portal:'participant',token:token(email,bad)})
-  assert(post('send',{email}).ok)
   deny('send',{email})
-  const code=mail.at(-1)
-  for(let i=0;i<5;i++)deny('verify',{email,code:code==='123456'?'000000':'123456'})
-  deny('verify',{email,code})
-  now+=61000
-  assert(post('send',{email}).ok)
-  now+=300001
-  deny('verify',{email,code:mail.at(-1)})
+  deny('verify',{email,code:'123456'})
   const checkpoint=now
   const admin=post('login',{portal:'admin',token:token(owner)}).session
   const participant=post('login',{portal:'participant',token:token()}).session
@@ -86,7 +79,7 @@ async function test(){
   deny('list',{session:participant})
   assert(post('login',{portal:'participant',token:token('tes.ter+event@googlemail.com',{hd:undefined})}).ok)
   now=checkpoint
-  console.log('PASS gate, signed claims, role, cooldown, five attempts, expiry')
+  console.log('PASS age gate, signed claims, role and session expiry')
   if(!process.env.BROWSER_TEST){
   const nodes={}
   const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},replaceChildren(...items){this.items=items}}
@@ -100,11 +93,7 @@ async function test(){
   for(const id of read('site/app.js').matchAll(/el\('([^']+)'\)/g))assert(read('site/index.html').includes('id="'+id[1]+'"'))
   vm.runInNewContext(read('site/app.js'),client)
   const submit=async id=>{node(id).onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve))}
-  node('email').value=email
-  await submit('send')
-  node('code').value=mail.at(-1)
-  await submit('verify')
-  deny('verify',{email,code:mail.at(-1)})
+  await callback({credential:token()})
   assert(!node('register').hidden)
   node('participant').value='Peserta Ujian'
   node('mykad').value='150123000000'
@@ -136,10 +125,7 @@ async function test(){
   await callback({credential:token(owner)})
   assert(node('register').hidden && node('records').items[0].textContent.includes(email))
   assert(tables.Audit.length>1)
-  for(let i=0;i<2;i++){now+=61000;assert(post('send',{email}).ok)}
-  now+=61000
-  deny('send',{email})
-  console.log('PASS simulated DOM OTP, replay, registration, dedup, validation, isolation, Google lookup, admin, throttle')
+  console.log('PASS simulated Google registration, age gate, slip review and admin access')
     return
   }
   const browser=await require('playwright').chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox']})
@@ -163,13 +149,8 @@ async function test(){
     assert(await page.isHidden('#login'))
     open=true
     await page.reload()
-    await page.click('summary')
-    await page.fill('#email',email)
-    await page.click('#send button')
-    await page.fill('#code',mail.at(-1))
-    await page.click('#verify button')
+    await page.click('#google')
     await page.waitForSelector('#register')
-    deny('verify',{email,code:mail.at(-1)})
     await page.fill('#participant','Peserta Ujian')
     await page.fill('#mykad','150123000000')
     await page.fill('#phone','0100000000')
@@ -192,10 +173,7 @@ async function test(){
     assert(await page.isHidden('#register'))
     assert.deepEqual(unexpected,[])
     assert(tables.Audit.length>1)
-    for(let i=0;i<2;i++){now+=61000;assert(post('send',{email}).ok)}
-    now+=61000
-    deny('send',{email})
-    console.log('PASS Chromium closed + live-mode OTP, replay, registration, dedup, validation, isolation, Google lookup, admin, throttle')
+    console.log('PASS Chromium closed and live Google registration and admin')
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e.stack.slice(0,450));process.exitCode=1})
