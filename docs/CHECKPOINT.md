@@ -15,3 +15,7 @@ Endpoint Apps Script dan penerbitan portal awam belum disahkan. Lengkapkan klien
 ## OAuth and Apps Script configuration
 
 Google Auth Platform branding is configured in the dedicated Cloud project. The Web OAuth client exists with the Pages JavaScript origin. The dedicated bound Apps Script has the database ID, public client ID and private signing key configured. The server remains CLOSED. Public transport deployment and verified admin subject configuration are pending. No live Google sign-in, OTP email or spreadsheet write has been verified.
+
+## Live cutover · 17 Disember 2026
+
+Apps Script web app v1 was deployed and its public health endpoint returned the Legasi Akhir service response. Google OAuth is In production. The backend and repository are configured for LIVE, and Pages uses GitHub Actions. The admin Subject ID, Google login end-to-end, OTP delivery and a registration write still need live verification. Maybank is disabled.
