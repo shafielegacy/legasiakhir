@@ -2,8 +2,8 @@
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const el=id=>document.getElementById(id)
 const cfg=window.portalConfig
-if(['QA','LIVE'].includes(cfg.mode)&&cfg.endpoint&&cfg.client){
-  el('environment').textContent=cfg.mode==='QA'?'UJIAN TERHAD':'PENDAFTARAN'
+if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
+  el('environment').textContent='PENDAFTARAN'
   el('login').hidden=false
   el('message').textContent='Log masuk dengan Google untuk meneruskan.'
   let auth={}, busy=false

@@ -61,11 +61,9 @@ function doPost(e){
 }
 function handle(q){
   const props=PropertiesService.getScriptProperties(), cfg=props.getProperties()
-  const qa=cfg.MODE==='QA'
-  check(qa || (cfg.MODE==='LIVE' && cfg.QA_APPROVED==='yes'))
+  check(cfg.MODE==='LIVE')
   check(cfg.SECRET && cfg.SECRET.length>=32 && cfg.CLIENT && cfg.SHEET)
-  const prefix=qa?'QA_':''
-  const mac=s=>hex(Utilities.computeHmacSha256Signature(prefix+s,cfg.SECRET))
+  const mac=s=>hex(Utilities.computeHmacSha256Signature(s,cfg.SECRET))
   const google=q.action==='login'&&typeof q.token==='string'?claims(q.token,cfg.CLIENT):null
   const lock=LockService.getScriptLock()
   lock.waitLock(5000)
@@ -82,9 +80,9 @@ function handle(q){
     if(admin){
       if(google)check(google.rawEmail===ADMIN&&google.sub===cfg.ADMIN_SUB)
       else check(session.sub===cfg.ADMIN_SUB&&email===ADMIN)
-    }else check(email!==ADMIN&&(!qa||email===emailKey(cfg.TEST_EMAIL)))
+    }else check(email!==ADMIN)
     const id=mac('identity:'+email)
-    const otpKey=prefix+'otp:'+id
+    const otpKey='otp:'+id
     function saveSession(key,actor){
       const ttl=actor.admin?1800:3600
       cache.put(key,JSON.stringify({...actor,end:now+ttl*1000}),ttl)
@@ -96,14 +94,14 @@ function handle(q){
     }
     const db=SpreadsheetApp.openById(cfg.SHEET)
     check(db.getName()==='Legasi Akhir 2027')
-    const audit=action=>db.getSheetByName(prefix+'Audit').appendRow([new Date(),action,id])
+    const audit=action=>db.getSheetByName('Audit').appendRow([new Date(),action,id])
     if(q.action==='login'){
       audit(admin?'adminLogin':'participantLogin')
       return createSession(google.sub)
     }
     if(q.action==='send'){
       check(!google)
-      const rateKey=prefix+'rate'
+      const rateKey='rate'
       const rate=JSON.parse(props.getProperty(rateKey)||'{}')
       for(const k in rate)if(rate[k].until<=now)delete rate[k]
       for(const k of ['all',id]){
@@ -142,7 +140,7 @@ function handle(q){
     }
     check(admin? q.action==='admin' : ['list','register'].includes(q.action))
     saveSession(sessionKey,session)
-    const sheet=db.getSheetByName(prefix+'Peserta')
+    const sheet=db.getSheetByName('Peserta')
     const rows=sheet.getDataRange().getValues().slice(1).filter(r=>admin||r[1]===id)
     if(q.action==='register'){
       const name=String(q.name||'').trim().replace(/\s+/g,' ')

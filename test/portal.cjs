@@ -4,7 +4,7 @@ const read=p=>global.fixture?.[p]??fs.readFileSync(p,'utf8')
 const {privateKey,publicKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048})
 const key={...publicKey.export({format:'jwk'}),kid:'test'}
 const email='tester@example.org', owner='shafielegacykelasmengaji@gmail.com'
-const cfg={MODE:'QA',CLIENT:'example',SHEET:'mock',SECRET:crypto.randomBytes(32).toString('hex'),ADMIN_SUB:'official',TEST_EMAIL:email}
+const cfg={MODE:'LIVE',CLIENT:'example',SHEET:'mock',SECRET:crypto.randomBytes(32).toString('hex'),ADMIN_SUB:'official'}
 const cache=new Map(),tables={},mail=[]
 let now=Date.now()
 function token(address=email,overrides={}){
@@ -34,7 +34,7 @@ const deny=(...args)=>assert.equal(post(...args).ok,false)
 async function test(){
   cfg.MODE='CLOSED'
   deny('send',{email})
-  cfg.MODE='QA'
+  cfg.MODE='LIVE'
   deny('send',{email:owner})
   deny('login',{portal:'admin',token:token()})
   deny('login',{portal:'admin',token:token(owner,{sub:'other'})})
@@ -62,9 +62,7 @@ async function test(){
   assert(post('list',{session:participant}).ok)
   assert(post('logout',{session:participant}).ok)
   deny('list',{session:participant})
-  cfg.TEST_EMAIL='tester@gmail.com'
   assert(post('login',{portal:'participant',token:token('tes.ter+event@googlemail.com',{hd:undefined})}).ok)
-  cfg.TEST_EMAIL=email
   now=checkpoint
   console.log('PASS gate, signed claims, role, cooldown, five attempts, expiry')
   if(!process.env.BROWSER_TEST){
@@ -72,7 +70,7 @@ async function test(){
   const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},replaceChildren(...items){this.items=items}}
   let callback
   const client={
-    navigator:{},window:{portalConfig:{mode:'QA',client:'example',endpoint:'/mock'},google:{accounts:{id:{initialize(o){callback=o.callback},renderButton(){}}}}},
+    navigator:{},window:{portalConfig:{mode:'LIVE',client:'example',endpoint:'/mock'},google:{accounts:{id:{initialize(o){callback=o.callback},renderButton(){}}}}},
     document:{getElementById:node,createElement:()=>({}),head:{append:s=>s.onload()}},
     setTimeout(){},location:{reload(){}},
     fetch:async(url,req)=>{assert.equal(url,'/mock');const q=JSON.parse(req.body);return {json:()=>post(q.action,q)}}
@@ -90,20 +88,18 @@ async function test(){
   node('age').value='12'
   node('phone').value='0100000000'
   await submit('register')
-  assert.equal(tables.QA_Peserta.length,2)
+  assert.equal(tables.Peserta.length,2)
   const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',age:12,phone:'0100000000'}
   deny('register',data)
   deny('register',{...data,name:'Other',age:9})
-  cfg.TEST_EMAIL='other@example.org'
-  assert.equal(post('list',{session:post('login',{portal:'participant',token:token(cfg.TEST_EMAIL)}).session}).rows.length,0)
-  cfg.TEST_EMAIL=email
+  assert.equal(post('list',{session:post('login',{portal:'participant',token:token('other@example.org')}).session}).rows.length,0)
   await node('logout').onclick()
   await callback({credential:token()})
   assert(node('records').items[0].textContent.includes(data.name))
   node('admin').checked=true
   await callback({credential:token(owner)})
   assert(node('register').hidden && node('records').items[0].textContent.includes(email))
-  assert(!tables.Peserta&&!tables.Audit)
+  assert(tables.Audit.length>1)
   for(let i=0;i<2;i++){now+=61000;assert(post('send',{email}).ok)}
   now+=61000
   deny('send',{email})
@@ -123,7 +119,7 @@ async function test(){
       if(u.pathname==='/mock')return route.fulfill({json:post(req.postDataJSON().action,req.postDataJSON())})
       if(u.origin!=='https://portal.test'||!u.pathname.startsWith('/legasiakhir/')){unexpected.push(u.origin);return route.abort()}
       const file=u.pathname.split('/').pop()||'index.html'
-      if(file==='config.js'&&open)return reply("window.portalConfig={mode:'QA',client:'example',endpoint:'/mock'}")
+      if(file==='config.js'&&open)return reply("window.portalConfig={mode:'LIVE',client:'example',endpoint:'/mock'}")
       if(file.endsWith('webp'))return route.abort()
       return reply(read('site/'+file),file.endsWith('html')?'text/html':file.endsWith('css')?'text/css':'text/javascript')
     })
@@ -143,13 +139,11 @@ async function test(){
     await page.fill('#phone','0100000000')
     await page.click('#register button')
     await page.waitForSelector('#records li')
-    assert.equal(tables.QA_Peserta.length,2)
+    assert.equal(tables.Peserta.length,2)
     const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',age:12,phone:'0100000000'}
     deny('register',data)
     deny('register',{...data,name:'Other',age:9})
-    cfg.TEST_EMAIL='other@example.org'
-    assert.equal(post('list',{session:post('login',{portal:'participant',token:token(cfg.TEST_EMAIL)}).session}).rows.length,0)
-    cfg.TEST_EMAIL=email
+    assert.equal(post('list',{session:post('login',{portal:'participant',token:token('other@example.org')}).session}).rows.length,0)
     await Promise.all([page.waitForEvent('load'),page.click('#logout')])
     await page.click('#google')
     await page.waitForSelector('#records li')
@@ -161,11 +155,11 @@ async function test(){
     assert((await page.textContent('#records')).includes(email))
     assert(await page.isHidden('#register'))
     assert.deepEqual(unexpected,[])
-    assert(!tables.Peserta&&!tables.Audit)
+    assert(tables.Audit.length>1)
     for(let i=0;i<2;i++){now+=61000;assert(post('send',{email}).ok)}
     now+=61000
     deny('send',{email})
-    console.log('PASS Chromium closed + QA OTP, replay, registration, dedup, validation, isolation, Google lookup, admin, throttle')
+    console.log('PASS Chromium closed + live-mode OTP, replay, registration, dedup, validation, isolation, Google lookup, admin, throttle')
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e.stack.slice(0,450));process.exitCode=1})
