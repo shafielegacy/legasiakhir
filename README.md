@@ -15,3 +15,7 @@ Sesi tamat selepas 60 minit tanpa aktiviti untuk peserta dan 30 minit untuk admi
 ## Pemeriksaan kod
 
 Jalankan `node test/portal.cjs`. CI menggunakan data sintetik. Status sambungan semasa direkodkan dalam [checkpoint](docs/CHECKPOINT.md).
+
+### GitHub Pages
+
+Set Pages source to GitHub Actions. Set repository variables `LEGASI_AKHIR_ENDPOINT`, `LEGASI_AKHIR_GOOGLE_CLIENT_ID` and `LEGASI_AKHIR_MODE=LIVE` after the dedicated deployment and OAuth client are ready. The workflow publishes only `site/` from `main`. With no launch mode it publishes the closed configuration. Keep Script Properties and participant data out of GitHub.
