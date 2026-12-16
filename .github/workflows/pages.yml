@@ -1,0 +1,44 @@
+name: Publish Legasi Akhir
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legasi-akhir-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: node test/portal.cjs
+      - name: Set public portal configuration
+        env:
+          PORTAL_ENDPOINT: ${{ vars.LEGASI_AKHIR_ENDPOINT }}
+          GOOGLE_CLIENT_ID: ${{ vars.LEGASI_AKHIR_GOOGLE_CLIENT_ID }}
+          PORTAL_MODE: ${{ vars.LEGASI_AKHIR_MODE }}
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const {PORTAL_ENDPOINT:endpoint, GOOGLE_CLIENT_ID:client, PORTAL_MODE:mode} = process.env;
+          if (!mode || mode === 'CLOSED') process.exit(0);
+          if (mode !== 'LIVE' || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint) ||
+              !/^[\w-]+\.apps\.googleusercontent\.com$/.test(client)) throw new Error('Invalid Legasi Akhir configuration');
+          fs.writeFileSync('site/config.js', 'window.portalConfig = ' + JSON.stringify({mode,client,endpoint}) + '\n');
+          JS
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
