@@ -18,4 +18,4 @@ Google Auth Platform branding is configured in the dedicated Cloud project. The 
 
 ## Live cutover · 17 Disember 2026
 
-Apps Script web app v1 was deployed and its public health endpoint returned the Legasi Akhir service response. Google OAuth is In production. The backend and repository are configured for LIVE, and Pages uses GitHub Actions. The admin Subject ID, Google login end-to-end, OTP delivery and a registration write still need live verification. Maybank is disabled.
+Apps Script web app v1 was deployed and its public health endpoint returned the Legasi Akhir service response. Google OAuth is In production. The backend and repository are configured for LIVE, and Pages uses GitHub Actions. The official Google admin sign-in completed in Chrome and the dashboard showed zero registrations. Apps Script v2 uses the same endpoint, with access Anyone and a subject pinned after verified sign-in by the official account. Participant Google login, OTP delivery and a registration write remain unverified on the live site. Maybank is disabled.
