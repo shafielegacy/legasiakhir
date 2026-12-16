@@ -1,0 +1,17 @@
+name: Legasi Akhir checks
+on:
+  push:
+    branches: [portal-qa]
+  pull_request:
+    branches: [main, portal-qa]
+permissions:
+  contents: read
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node test/portal.cjs
