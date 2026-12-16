@@ -3,7 +3,11 @@ function check(ok){if(!ok) throw Error('Ditolak')}
 function emailKey(value){
   const s=String(value||'').trim().toLowerCase()
   check(s.length<=254 && /^[a-z0-9][a-z0-9._+-]*@[a-z0-9.-]+\.[a-z]{2,}$/.test(s))
-  return s
+  const [name,domain]=s.split('@')
+  if(domain!=='gmail.com'&&domain!=='googlemail.com')return s
+  const canonical=name.split('+')[0].replace(/\./g,'')
+  check(canonical)
+  return canonical+'@gmail.com'
 }
 function hex(bytes){return Array.from(bytes).map(x=>(x&255).toString(16).padStart(2,'0')).join('')}
 function same(a,b){
@@ -42,7 +46,10 @@ function claims(token,audience){
     c.exp>now && c.iat<=now+60 && c.iat>now-3600)
   const email=emailKey(c.email)
   check(email.endsWith('@gmail.com')||c.hd)
-  return {email,sub:c.sub}
+  return {email,rawEmail:c.email.trim().toLowerCase(),sub:c.sub}
+}
+function doGet(){
+  return ContentService.createTextOutput(JSON.stringify({ok:true,service:'Legasi Akhir 2027'})).setMimeType(ContentService.MimeType.JSON)
 }
 function doPost(e){
   let result={ok:false}
@@ -59,21 +66,41 @@ function handle(q){
   check(cfg.SECRET && cfg.SECRET.length>=32 && cfg.CLIENT && cfg.SHEET)
   const prefix=qa?'QA_':''
   const mac=s=>hex(Utilities.computeHmacSha256Signature(prefix+s,cfg.SECRET))
-  const google=q.token?claims(q.token,cfg.CLIENT):null
-  const email=google?google.email:emailKey(q.email)
-  const admin=q.action==='admin'
-  if(admin)check(google && email===ADMIN && google.sub===cfg.ADMIN_SUB)
-  else check(email!==ADMIN && (!qa||email===cfg.TEST_EMAIL))
-  const id=mac('identity:'+email)
+  const google=q.action==='login'&&typeof q.token==='string'?claims(q.token,cfg.CLIENT):null
   const lock=LockService.getScriptLock()
   lock.waitLock(5000)
   try{
     check(props.getProperty('MODE')===cfg.MODE)
     const now=Date.now(), cache=CacheService.getScriptCache()
+    const sessionKey=typeof q.session==='string'&&/^[a-f0-9]{64}$/.test(q.session)?mac('key:'+q.session):null
+    const session=sessionKey?JSON.parse(cache.get(sessionKey)||'null'):null
+    const authAction=['login','send','verify'].includes(q.action)
+    if(!authAction)check(session&&session.end>now)
+    if(q.action==='login')check(google&&['admin','participant'].includes(q.portal))
+    const email=authAction?(google?google.email:emailKey(q.email)):session.email
+    const admin=q.action==='login'?q.portal==='admin':!authAction&&session.admin
+    if(admin){
+      if(google)check(google.rawEmail===ADMIN&&google.sub===cfg.ADMIN_SUB)
+      else check(session.sub===cfg.ADMIN_SUB&&email===ADMIN)
+    }else check(email!==ADMIN&&(!qa||email===emailKey(cfg.TEST_EMAIL)))
+    const id=mac('identity:'+email)
     const otpKey=prefix+'otp:'+id
+    function saveSession(key,actor){
+      const ttl=actor.admin?1800:3600
+      cache.put(key,JSON.stringify({...actor,end:now+ttl*1000}),ttl)
+    }
+    function createSession(sub){
+      const token=mac('session:'+Utilities.getUuid()+':'+Utilities.getUuid())
+      saveSession(mac('key:'+token),{email,admin,sub})
+      return {session:token}
+    }
     const db=SpreadsheetApp.openById(cfg.SHEET)
     check(db.getName()==='Legasi Akhir 2027')
     const audit=action=>db.getSheetByName(prefix+'Audit').appendRow([new Date(),action,id])
+    if(q.action==='login'){
+      audit(admin?'adminLogin':'participantLogin')
+      return createSession(google.sub)
+    }
     if(q.action==='send'){
       check(!google)
       const rateKey=prefix+'rate'
@@ -105,18 +132,16 @@ function handle(q){
         audit('invalid')
         throw Error()
       }
-      const session=mac('session:'+Utilities.getUuid())
-      cache.put(mac('key:'+session),JSON.stringify({id,end:now+900000}),900)
       audit('verified')
-      return {session}
+      return createSession()
     }
-    if(!google){
-      const key=mac('key:'+q.session)
-      const session=JSON.parse(cache.get(key)||'null')
-      check(session && session.id===id && session.end>now)
-      if(q.action==='logout'){cache.remove(key);return {}}
+    if(q.action==='logout'){
+      cache.remove(sessionKey)
+      audit(admin?'adminLogout':'logout')
+      return {}
     }
-    check(['list','register','admin'].includes(q.action))
+    check(admin? q.action==='admin' : ['list','register'].includes(q.action))
+    saveSession(sessionKey,session)
     const sheet=db.getSheetByName(prefix+'Peserta')
     const rows=sheet.getDataRange().getValues().slice(1).filter(r=>admin||r[1]===id)
     if(q.action==='register'){

@@ -41,7 +41,7 @@ if(['QA','LIVE'].includes(cfg.mode)&&cfg.endpoint&&cfg.client){
     const gis=window.google.accounts.id
     gis.initialize({client_id:cfg.client,callback:response=>run(async()=>{
       const admin=el('admin').checked
-      auth={token:response.credential}
+      auth={session:(await request('login',{token:response.credential,portal:admin?'admin':'participant'})).session}
       show(await request(admin?'admin':'list'),admin)
     })})
     gis.renderButton(el('google'),{theme:'outline',size:'large'})
@@ -49,8 +49,7 @@ if(['QA','LIVE'].includes(cfg.mode)&&cfg.endpoint&&cfg.client){
   document.head.append(script)
   function submit(id,fn){el(id).onsubmit=e=>{e.preventDefault();run(fn)}}
   submit('send',async()=>{
-    auth={email:el('email').value}
-    await request('send')
+    await request('send',{email:el('email').value})
     el('verify').hidden=false
     el('send').querySelector('button').disabled=true
     setTimeout(()=>el('send').querySelector('button').disabled=false,60000)
@@ -59,8 +58,7 @@ if(['QA','LIVE'].includes(cfg.mode)&&cfg.endpoint&&cfg.client){
   submit('verify',async()=>{
     const code=el('code').value
     el('code').value=''
-    auth={email:el('email').value}
-    auth.session=(await request('verify',{code})).session
+    auth={session:(await request('verify',{email:el('email').value,code})).session}
     show(await request('list'))
   })
   submit('register',async()=>{

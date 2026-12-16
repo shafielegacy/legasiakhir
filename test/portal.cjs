@@ -36,10 +36,10 @@ async function test(){
   deny('send',{email})
   cfg.MODE='QA'
   deny('send',{email:owner})
-  deny('admin',{token:token()})
-  deny('admin',{token:token(owner,{sub:'other'})})
-  deny('list',{token:token()+'bad'})
-  for(const bad of [{exp:0},{aud:'other'},{email_verified:false},{iss:'bad'}])deny('list',{token:token(email,bad)})
+  deny('login',{portal:'admin',token:token()})
+  deny('login',{portal:'admin',token:token(owner,{sub:'other'})})
+  deny('login',{portal:'participant',token:token()+'bad'})
+  for(const bad of [{exp:0},{aud:'other'},{email_verified:false},{iss:'bad'}])deny('login',{portal:'participant',token:token(email,bad)})
   assert(post('send',{email}).ok)
   deny('send',{email})
   const code=mail.at(-1)
@@ -49,6 +49,23 @@ async function test(){
   assert(post('send',{email}).ok)
   now+=300001
   deny('verify',{email,code:mail.at(-1)})
+  const checkpoint=now
+  const admin=post('login',{portal:'admin',token:token(owner)}).session
+  const participant=post('login',{portal:'participant',token:token()}).session
+  assert(admin&&participant)
+  deny('admin',{session:participant})
+  deny('list',{session:admin})
+  now+=1800000
+  deny('admin',{session:admin})
+  assert(post('list',{session:participant}).ok)
+  now+=3599999
+  assert(post('list',{session:participant}).ok)
+  assert(post('logout',{session:participant}).ok)
+  deny('list',{session:participant})
+  cfg.TEST_EMAIL='tester@gmail.com'
+  assert(post('login',{portal:'participant',token:token('tes.ter+event@googlemail.com',{hd:undefined})}).ok)
+  cfg.TEST_EMAIL=email
+  now=checkpoint
   console.log('PASS gate, signed claims, role, cooldown, five attempts, expiry')
   if(!process.env.BROWSER_TEST){
   const nodes={}
@@ -74,11 +91,11 @@ async function test(){
   node('phone').value='0100000000'
   await submit('register')
   assert.equal(tables.QA_Peserta.length,2)
-  const data={token:token(),name:'Peserta Ujian',age:12,phone:'0100000000'}
+  const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',age:12,phone:'0100000000'}
   deny('register',data)
   deny('register',{...data,name:'Other',age:9})
   cfg.TEST_EMAIL='other@example.org'
-  assert.equal(post('list',{token:token(cfg.TEST_EMAIL)}).rows.length,0)
+  assert.equal(post('list',{session:post('login',{portal:'participant',token:token(cfg.TEST_EMAIL)}).session}).rows.length,0)
   cfg.TEST_EMAIL=email
   await node('logout').onclick()
   await callback({credential:token()})
@@ -127,11 +144,11 @@ async function test(){
     await page.click('#register button')
     await page.waitForSelector('#records li')
     assert.equal(tables.QA_Peserta.length,2)
-    const data={token:token(),name:'Peserta Ujian',age:12,phone:'0100000000'}
+    const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',age:12,phone:'0100000000'}
     deny('register',data)
     deny('register',{...data,name:'Other',age:9})
     cfg.TEST_EMAIL='other@example.org'
-    assert.equal(post('list',{token:token(cfg.TEST_EMAIL)}).rows.length,0)
+    assert.equal(post('list',{session:post('login',{portal:'participant',token:token(cfg.TEST_EMAIL)}).session}).rows.length,0)
     cfg.TEST_EMAIL=email
     await Promise.all([page.waitForEvent('load'),page.click('#logout')])
     await page.click('#google')
