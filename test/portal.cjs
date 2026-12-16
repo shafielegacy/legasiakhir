@@ -14,17 +14,30 @@ function token(address=email,overrides={}){
 }
 const context=vm.createContext({
   Date:class extends Date{static now(){return now}},
-  Utilities:{base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()}),
+  Utilities:{base64Decode:s=>Buffer.from(s,'base64'),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()}),
     getUuid:crypto.randomUUID,DigestAlgorithm:{SHA_256:1},computeDigest:(_,s)=>[...crypto.createHash('sha256').update(s).digest()],
     computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()]},
   UrlFetchApp:{fetch:url=>{assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');return {getContentText:()=>JSON.stringify({keys:[key]})}}},
   CacheService:{getScriptCache:()=>({get:k=>k.startsWith("cool:")&&cache.get(k)<=now?null:cache.get(k),put:(k,v)=>cache.set(k,k.startsWith("cool:")?now+60000:v),remove:k=>cache.delete(k)})},
   PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...cfg}),getProperty:k=>cfg[k],setProperty:(k,v)=>cfg[k]=v})},
   LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
-  SpreadsheetApp:{flush(){},openById:id=>{assert.equal(id,'mock');return {getName:()=>'Legasi Akhir 2027',getSheetByName:name=>{
-    const rows=tables[name]??=[[]]
-    return {appendRow:r=>rows.push(r),getDataRange:()=>({getValues:()=>rows})}
-  }}}},
+  SpreadsheetApp:{flush(){},openById:id=>{
+    assert.equal(id,'mock')
+    function open(name){
+      if(name==='SlipBayaran'&&!tables[name])return null
+      const rows=tables[name]??=[[]]
+      return {
+        appendRow:r=>rows.push(r),getDataRange:()=>({getValues:()=>rows}),getLastRow:()=>rows.length,
+        getLastColumn:()=>Math.max(...rows.map(r=>r.length)),getMaxColumns:()=>50,
+        getRange:(row,col,count=1,width=1)=>({
+          getValues:()=>rows.slice(row-1,row-1+count).map(r=>r.slice(col-1,col-1+width)),
+          setValue:v=>{rows[row-1][col-1]=v},
+          setValues:values=>{rows[row-1]=values[0]}
+        })
+      }
+    }
+    return {getName:()=>'Legasi Akhir 2027',getSheetByName:open,insertSheet:name=>{tables[name]=[];return open(name)}}
+  }},
   MailApp:{sendEmail:(to,_,body)=>{assert.equal(to,email);mail.push(body.match(/\d{6}/)[0])}},
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})}
 })
@@ -32,6 +45,9 @@ vm.runInContext(read('gas/Code.gs'),context)
 const post=(action,data={})=>context.doPost({postData:{contents:JSON.stringify({action,...data})}})
 const deny=(...args)=>assert.equal(post(...args).ok,false)
 async function test(){
+  assert.equal(context.participantAge('170123'),10)
+  assert.throws(()=>context.participantAge('170124'),/AGE/)
+  assert.throws(()=>context.participantAge('170229'),/MYKAD/)
   cfg.MODE='CLOSED'
   deny('send',{email})
   cfg.MODE='LIVE'
@@ -77,7 +93,7 @@ async function test(){
   let callback
   const client={
     navigator:{},window:{portalConfig:{mode:'LIVE',client:'example',endpoint:'/mock'},google:{accounts:{id:{initialize(o){callback=o.callback},renderButton(){}}}}},
-    document:{getElementById:node,createElement:()=>({}),head:{append:s=>s.onload()}},
+    document:{getElementById:node,createElement:()=>({append(){},setAttribute(){}}),head:{append:s=>s.onload()}},
     setTimeout(){},location:{reload(){}},
     fetch:async(url,req)=>{assert.equal(url,'/mock');const q=JSON.parse(req.body);return {json:()=>post(q.action,q)}}
   }
@@ -91,13 +107,27 @@ async function test(){
   deny('verify',{email,code:mail.at(-1)})
   assert(!node('register').hidden)
   node('participant').value='Peserta Ujian'
-  node('age').value='12'
+  node('mykad').value='150123000000'
   node('phone').value='0100000000'
   await submit('register')
   assert.equal(tables.Peserta.length,2)
-  const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',age:12,phone:'0100000000'}
+  const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}
   deny('register',data)
-  deny('register',{...data,name:'Other',age:9})
+  deny('register',{...data,name:'Other',birthPrefix:'170124'})
+  const participantId=tables.Peserta[1][0]
+  const slip={id:participantId,kind:'pdf',file:Buffer.from('%PDF-1.7\nsynthetic').toString('base64')}
+  const ownerSession=post('login',{portal:'admin',token:token(owner)}).session
+  const otherSession=post('login',{portal:'participant',token:token('other@example.org')}).session
+  deny('slipUpload',{...slip,session:otherSession})
+  deny('slipUpload',{...slip,kind:'png',session:data.session})
+  assert.equal(post('slipUpload',{...slip,session:data.session}).rows[0].slip,'PENDING')
+  deny('slipDownload',{id:participantId,session:data.session})
+  assert.equal(post('slipDownload',{id:participantId,session:ownerSession}).file,slip.file)
+  assert.equal(post('slipReview',{id:participantId,session:ownerSession,status:'REJECTED'}).rows[0].slip,'REJECTED')
+  assert.equal(post('slipUpload',{...slip,session:data.session}).rows[0].slip,'PENDING')
+  assert.equal(post('slipReview',{id:participantId,session:ownerSession,status:'APPROVED'}).rows[0].slip,'APPROVED')
+  deny('slipUpload',{...slip,session:data.session})
+
   assert.equal(post('list',{session:post('login',{portal:'participant',token:token('other@example.org')}).session}).rows.length,0)
   await node('logout').onclick()
   await callback({credential:token()})
@@ -141,14 +171,14 @@ async function test(){
     await page.waitForSelector('#register')
     deny('verify',{email,code:mail.at(-1)})
     await page.fill('#participant','Peserta Ujian')
-    await page.fill('#age','12')
+    await page.fill('#mykad','150123000000')
     await page.fill('#phone','0100000000')
     await page.click('#register button')
     await page.waitForSelector('#records li')
     assert.equal(tables.Peserta.length,2)
-    const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',age:12,phone:'0100000000'}
+    const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}
     deny('register',data)
-    deny('register',{...data,name:'Other',age:9})
+    deny('register',{...data,name:'Other',birthPrefix:'170124'})
     assert.equal(post('list',{session:post('login',{portal:'participant',token:token('other@example.org')}).session}).rows.length,0)
     await Promise.all([page.waitForEvent('load'),page.click('#logout')])
     await page.click('#google')

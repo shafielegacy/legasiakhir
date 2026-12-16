@@ -19,3 +19,7 @@ Google Auth Platform branding is configured in the dedicated Cloud project. The 
 ## Live cutover · 17 Disember 2026
 
 Apps Script web app v1 was deployed and its public health endpoint returned the Legasi Akhir service response. Google OAuth is In production. The backend and repository are configured for LIVE, and Pages uses GitHub Actions. The official Google admin sign-in completed in Chrome and the dashboard showed zero registrations. Apps Script v2 uses the same endpoint, with access Anyone and a subject pinned after verified sign-in by the official account. Participant Google login, OTP delivery and a registration write remain unverified on the live site. Maybank is disabled.
+
+## PWA, syarat umur dan slip bank
+
+Backend v3 memeriksa umur pada 23 Januari 2027 melalui enam digit tarikh lahir. IC penuh tidak dihantar dan hanya umur disimpan. Slip JPG, PNG dan PDF sehingga 1 MB disimpan dalam tab peribadi `SlipBayaran`, disemak admin rasmi dan boleh dihantar semula selepas penolakan. Tiada transaksi automatik. Ujian simulasi meliputi ambang umur, pemilikan slip dan keputusan semakan.

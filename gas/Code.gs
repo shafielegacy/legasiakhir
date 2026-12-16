@@ -1,5 +1,21 @@
 const ADMIN='shafielegacykelasmengaji@gmail.com'
 function check(ok){if(!ok) throw Error('Ditolak')}
+function participantAge(prefix){
+  if(typeof prefix!=='string'||!/^\d{6}$/.test(prefix))throw Error('MYKAD')
+  const yy=Number(prefix.slice(0,2)), month=Number(prefix.slice(2,4)), day=Number(prefix.slice(4,6))
+  const year=(yy<=27?2000:1900)+yy
+  const date=new Date(Date.UTC(year,month-1,day))
+  if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)throw Error('MYKAD')
+  const age=2027-year-Number(month>1||day>23)
+  if(age<10)throw Error('AGE')
+  return age
+}
+const SLIP_TYPES={jpeg:'image/jpeg',png:'image/png',pdf:'application/pdf'}
+const SLIP_PREFIX={jpeg:'/9j/',png:'iVBORw0KGgo',pdf:'JVBERi0'}
+function slipRecords(db){
+  const tab=db.getSheetByName('SlipBayaran')
+  return {tab, rows:tab&&tab.getLastRow()>1?tab.getRange(2,1,tab.getLastRow()-1,4).getValues():[]}
+}
 function emailKey(value){
   const s=String(value||'').trim().toLowerCase()
   check(s.length<=254 && /^[a-z0-9][a-z0-9._+-]*@[a-z0-9.-]+\.[a-z]{2,}$/.test(s))
@@ -54,9 +70,11 @@ function doGet(){
 function doPost(e){
   let result={ok:false}
   try{
-    check(e.postData.contents.length<9000)
+    check(e.postData.contents.length<1400000)
     result={ok:true,...handle(JSON.parse(e.postData.contents))}
-  }catch(_){}
+  }catch(error){
+    if(['AGE','MYKAD','SLIP','SLIP_STATUS'].includes(error.message))result.code=error.message
+  }
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON)
 }
 function handle(q){
@@ -142,20 +160,56 @@ function handle(q){
       audit(admin?'adminLogout':'logout')
       return {}
     }
-    check(admin? q.action==='admin' : ['list','register'].includes(q.action))
+    check(admin? ['admin','slipDownload','slipReview'].includes(q.action) : ['list','register','slipUpload'].includes(q.action))
     saveSession(sessionKey,session)
     const sheet=db.getSheetByName('Peserta')
     const rows=sheet.getDataRange().getValues().slice(1).filter(r=>admin||r[1]===id)
     if(q.action==='register'){
       const name=String(q.name||'').trim().replace(/\s+/g,' ')
+      const age=participantAge(q.birthPrefix)
       check(/^[\p{L}][\p{L}\p{M} .’'/-]{1,99}$/u.test(name) &&
-        Number.isInteger(q.age) && q.age>=10 && q.age<=120 && /^01\d{8,9}$/.test(q.phone))
+        /^01\d{8,9}$/.test(q.phone))
       check(!rows.some(r=>r[2].toLowerCase()===name.toLowerCase()))
-      const record=[Utilities.getUuid(),id,name,q.age,"'"+q.phone,new Date(),email]
+      const record=[Utilities.getUuid(),id,name,age,"'"+q.phone,new Date(),email]
       audit('register')
       sheet.appendRow(record)
       rows.push(record)
-    }else audit(q.action)
-    return {rows:rows.map(r=>({name:r[2],age:r[3],...(admin?{email:r[6],phone:r[4]}:{})}))}
+    }
+    const slips=slipRecords(db)
+    const byId=new Map(slips.rows.map((row,index)=>[row[0],{row,index:index+2}]))
+    if(['slipUpload','slipDownload','slipReview'].includes(q.action)){
+      check(typeof q.id==='string'&&rows.some(r=>r[0]===q.id))
+      const found=byId.get(q.id)
+      if(q.action==='slipUpload'){
+        if(found&&found.row[3]!=='REJECTED')throw Error('SLIP_STATUS')
+        if(!Object.prototype.hasOwnProperty.call(SLIP_TYPES,q.kind)||typeof q.file!=='string'||
+            q.file.length>1398104||q.file.length%4||!q.file.startsWith(SLIP_PREFIX[q.kind])||
+            !/^[A-Za-z0-9+/]+={0,2}$/.test(q.file))throw Error('SLIP')
+        const bytes=Utilities.base64Decode(q.file)
+        if(bytes.length>1048576)throw Error('SLIP')
+        const tab=slips.tab||db.insertSheet('SlipBayaran')
+        if(!slips.tab)tab.appendRow(['ID peserta','Dihantar','Format','Status'])
+        const pieces=q.file.match(/.{1,40000}/g)
+        const needed=4+pieces.length
+        if(tab.getMaxColumns()<needed)tab.insertColumnsAfter(tab.getMaxColumns(),needed-tab.getMaxColumns())
+        const record=[q.id,new Date(),q.kind,'PENDING',...pieces]
+        const index=found?found.index:tab.getLastRow()+1
+        if(found&&tab.getLastColumn()>needed)while(record.length<tab.getLastColumn())record.push('')
+        tab.getRange(index,1,1,record.length).setValues([record])
+        byId.set(q.id,{row:record,index})
+      }else{
+        check(found)
+        if(q.action==='slipDownload'){
+          const file=slips.tab.getRange(found.index,5,1,slips.tab.getLastColumn()-4).getValues()[0].join('')
+          audit(q.action)
+          return {file,kind:found.row[2]}
+        }
+        if(found.row[3]!=='PENDING'||!['APPROVED','REJECTED'].includes(q.status))throw Error('SLIP_STATUS')
+        slips.tab.getRange(found.index,4).setValue(q.status)
+        found.row[3]=q.status
+      }
+    }
+    if(q.action!=='register')audit(q.action)
+    return {rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4]}:{})}))}
   }finally{try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}
 }
