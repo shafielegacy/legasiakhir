@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d31">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Legasi Akhir 2027 · Syafie Legacy</title>
+<link rel="manifest" href="manifest.webmanifest?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<script src="config.js" defer></script>
+<script src="app.js?v=1.0.0" defer></script>
+</head>
+<body>
+<header class="shell masthead">
+  <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">LA</span> Legasi Akhir</a>
+  <span id="environment" class="tag">PENDAFTARAN DITUTUP</span>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">SYAFIE LEGACY</p>
+      <h1>Legasi Akhir<br><em>2027</em></h1>
+      <p class="hero-lead">Program pembinaan jati diri Generasi Sunnah</p>
+      <ul class="event-facts">
+        <li><strong>23 Januari 2027</strong><span>Sabtu · 9 pagi – 4 petang</span></li>
+        <li><strong>Masjid At-Taqwa</strong><span>Kg. Paya Lebar, Masjid Tanah</span></li>
+        <li><strong>RM70 seorang</strong><span>Umur 10 tahun ke atas</span></li>
+      </ul>
+      <a class="hero-link" href="#portal">Buka portal program <span aria-hidden="true">↓</span></a>
+    </div>
+    <figure class="poster">
+      <a href="legasi-akhir-2027.webp" target="_blank" rel="noopener">
+        <img src="legasi-akhir-2027.webp" width="1600" height="901" alt="Poster Legasi Akhir 2027. Buka untuk melihat tentatif penuh.">
+      </a>
+      <figcaption>Memanah · Amali solat dan wuduk · Pengurusan jenazah</figcaption>
+    </figure>
+  </section>
+  <section class="workspace" id="portal">
+    <h2>Pendaftaran peserta</h2>
+<p>Tiada kutipan bayaran melalui portal ini.</p>
+<p role="status" id="message">Pendaftaran belum dibuka.</p>
+<div id="login" hidden>
+<label><input type="checkbox" id="admin"> Pentadbir · Google sahaja</label>
+<div id="google"></div>
+<details id="alternative"><summary>Peserta tanpa Google · Kod e-mel</summary>
+<form id="send"><label>E-mel<input type="email" required id="email"></label><button>Hantar kod</button></form>
+<form id="verify" hidden><label>Kod 6 digit · sah 5 minit<input id="code" required pattern="[0-9]{6}" autocomplete="one-time-code" inputmode="numeric"></label><button>Sahkan</button></form></details>
+</div>
+<div id="account" hidden><button id="logout">Log keluar</button>
+<h3 id="heading"></h3><ul id="records"></ul>
+<form id="register" hidden>
+<label>Nama penuh peserta<input required id="participant" maxlength="100"></label>
+<label>Umur pada hari program<input required type="number" min="10" max="120" id="age"></label>
+<label>Telefon peserta atau penjaga<input required type="tel" pattern="01[0-9]{8,9}" placeholder="01XXXXXXXX" id="phone"></label>
+<p>Maklumat ini digunakan untuk mengurus penyertaan. Penjaga perlu mendaftarkan peserta bawah umur.</p>
+<button>Daftar peserta</button></form></div></section></main><footer><a href="privacy.html">Notis privasi</a></footer>
+</body></html>
