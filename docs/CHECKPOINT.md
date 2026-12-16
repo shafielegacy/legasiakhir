@@ -11,3 +11,7 @@ Portal ini menggunakan SL EventHub 0.2.2 (`ede5328`) sebagai sumber reka bentuk 
 ## Menunggu sambungan
 
 Endpoint Apps Script dan penerbitan portal awam belum disahkan. Lengkapkan klien OAuth, pasang Script Properties, sahkan deployment dan log masuk/penulisan Sheet melalui portal live, kemudian rekod versi deployment. Pembayaran Maybank kekal di luar skop sehingga diluluskan.
+
+## OAuth and Apps Script configuration
+
+Google Auth Platform branding is configured in the dedicated Cloud project. The Web OAuth client exists with the Pages JavaScript origin. The dedicated bound Apps Script has the database ID, public client ID and private signing key configured. The server remains CLOSED. Public transport deployment and verified admin subject configuration are pending. No live Google sign-in, OTP email or spreadsheet write has been verified.
