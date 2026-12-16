@@ -1,16 +1,17 @@
-# Legasi Akhir 2027 · 1.0.0
+# Legasi Akhir 2027
 
-Closed by default. Static site in site/ for /legasiakhir/. No payment, upload, receipt or source backend. Adapted event hero, poster and style from the approved 0.2.2 baseline. Separate review of pending session changes informed the choice of memory-only browser credentials and expiring server entries. No upstream PR applied.
+Portal pendaftaran khusus Legasi Akhir 2027. Fail web berada dalam `site/` dan backend dalam `gas/`. Peserta log masuk melalui Google atau OTP e-mel. Admin menggunakan Google sahaja melalui akaun rasmi `shafielegacykelasmengaji@gmail.com` dengan Google Subject ID yang dipadankan pada pelayan. Pembayaran Maybank belum diaktifkan.
 
-## QA setup under the official owner only
+## Sambungan live
 
-1. Use the existing private Legasi Akhir 2027 spreadsheet and folder. In Extensions → Apps Script inspect for an existing bound project before creating one. Name it Legasi Akhir 2027. Install gas/Code.gs and manifest. No public Drive sharing.
-2. Check Google Cloud for the dedicated project first. Create only if missing. Configure Google Auth Platform branding, testing audience and a Web OAuth client with exact JS origin https://shafielegacy.github.io (or isolated QA origin). Add approved testers. A dedicated origin is preferred before live use since other Pages apps share the host.
-3. Script Properties only: SHEET = dedicated file ID, CLIENT = Web client ID, SECRET = unique random 32+ byte secret, ADMIN_SUB = verified official Google subject from the owner's identity profile, TEST_EMAIL = controlled lowercase participant address, MODE = QA. Leave QA_APPROVED absent. Never store token samples. QA_Peserta and QA_Audit are isolated from Peserta and Audit. Use synthetic names only. Changing SECRET changes owner keys.
-4. Authorize spreadsheet, outbound Google key retrieval and mail scopes. Deploy a versioned Web app executing as owner with anonymous transport for OTP only after configuring QA. Every data request is authorized by the server. Check Apps Script BigInt, JWKS, locks and response redirects on real runtime. Google participants require Gmail or Workspace, other addresses use OTP. Five sends/hour/address, 50/hour total, 60s resend, five tries, 5 min code, 15 min OTP session. Cache eviction requires signing in again.
-5. Set only public mode QA, client ID and dedicated /exec endpoint in site/config.js for QA. Publish only site/ to approved QA host. Verify browser traffic, Google and OTP for same test email, single QA row, access isolation, audit and official Google admin. Verify no live rows changed. Record URLs and deployment version privately. All real checks NOT VERIFIED. No public opening until explicit QA signoff. LIVE requires server MODE=LIVE and QA_APPROVED=yes and matching frontend mode.
-6. Roll back by setting MODE=CLOSED, archiving deployment, restoring closed frontend and reverting the merge. Keep private audit and registration tabs intact.
+1. Guna folder Drive, Google Sheet dan Apps Script terikat khusus Legasi Akhir 2027. Simpan pendaftaran dalam tab `Peserta` dan audit dalam tab `Audit`. Tab QA lama kekal sebagai rekod sejarah.
+2. Siapkan skrin persetujuan dan klien OAuth Web dalam projek Google Cloud `legasi-akhir-2027`. Tetapkan origin kepada hos portal sebenar, contohnya `https://shafielegacy.github.io` untuk GitHub Pages.
+3. Konfigurasikan Script Properties `SHEET`, `CLIENT`, `SECRET` dan `ADMIN_SUB`. Gunakan secret rawak unik dan padankan subjek daripada identiti Google rasmi yang telah disahkan. Simpan semua nilai peribadi dalam Apps Script. Putaran secret memerlukan migrasi identiti pemilik rekod.
+4. Terbitkan Apps Script sebagai web app versi tertentu dan semak skop Google Sheets, panggilan Google serta e-mel OTP. Selepas konfigurasi disahkan, tetapkan `MODE=LIVE` dan isi klien awam, endpoint dan mod `LIVE` pada konfigurasi frontend deployed. Semak log masuk dan pendaftaran pada portal live. Semak bahawa Google admin selain akaun rasmi ditolak.
+5. Pulihkan `MODE=CLOSED` untuk menghentikan permintaan API. Pulihkan konfigurasi frontend tertutup dan gunakan sejarah Git serta versi Apps Script untuk rollback. Kekalkan data dan audit dalam Sheet.
 
-## Tests
+Sesi tamat selepas 60 minit tanpa aktiviti untuk peserta dan 30 minit untuk admin. OTP sah lima minit, sekali guna, maksimum lima percubaan, dengan sela penghantaran semula 60 saat.
 
-Run node test/portal.cjs from repo root. With Playwright and Chromium installed, run BROWSER_TEST=1 CHROME=/path/to/chromium node test/portal.cjs. Both passed in cloud with local mocks, synthetic RSA signatures, fake mail, test clock and in-memory sheets. Chromium routes intercept the site, mock GIS and POST. Poster loading and service worker excluded. No real Google consent, messages, spreadsheet registration or production deployment tested.
+## Pemeriksaan kod
+
+Jalankan `node test/portal.cjs`. CI menggunakan data sintetik. Status sambungan semasa direkodkan dalam [checkpoint](docs/CHECKPOINT.md).
