@@ -48,6 +48,29 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     setTimeout(()=>URL.revokeObjectURL(url),1000)
     el('message').textContent='Slip dimuat turun.'
   }
+  async function readSlip(file){
+    const kind=Object.keys(slipTypes).find(key=>slipTypes[key]===file?.type)
+    if(!kind||!file.size||file.size>1048576)throw Error('Pilih fail JPG, PNG atau PDF, maksimum 1 MB.')
+    const encoded=await new Promise((resolve,reject)=>{
+      const reader=new FileReader()
+      reader.onload=()=>resolve(reader.result.split(',')[1])
+      reader.onerror=()=>reject(Error('Fail tidak dapat dibaca.'))
+      reader.readAsDataURL(file)
+    })
+    return {kind,file:encoded}
+  }
+  function showReceipt(row){
+    el('receipt-name').textContent=row.name
+    el('receipt-id').textContent=row.id
+    el('receipt-status').textContent=({
+      PENDING:'Menunggu pengesahan pendaftaran',
+      APPROVED:'Disahkan urus setia',
+      REJECTED:'Bukti bayaran ditolak. Sila hantar semula.'
+    })[row.slip]
+    if(!el('receipt').open)el('receipt').showModal()
+  }
+  el('receipt-print').onclick=()=>window.print()
+  el('receipt-close').onclick=()=>el('receipt').close()
   function slipControls(li,row,admin){
     const status=document.createElement('p')
     status.textContent=slipStatus[row.slip]||'Slip belum dihantar'
@@ -61,22 +84,14 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       }
       return
     }
+    if(row.slip)li.append(control('Slip pendaftaran',()=>{showReceipt(row);el('message').textContent='Slip pendaftaran tersedia.'}))
     if(row.slip&&row.slip!=='REJECTED')return
     const input=document.createElement('input')
     input.type='file'
     input.accept='.jpg,.jpeg,.png,.pdf'
     input.setAttribute('aria-label','Slip bayaran '+row.name)
     li.append(input,control('Hantar slip',async()=>{
-      const file=input.files[0]
-      const kind=Object.keys(slipTypes).find(key=>slipTypes[key]===file?.type)
-      if(!kind||!file.size||file.size>1048576)throw Error('Pilih fail JPG, PNG atau PDF, maksimum 1 MB.')
-      const encoded=await new Promise((resolve,reject)=>{
-        const reader=new FileReader()
-        reader.onload=()=>resolve(reader.result.split(',')[1])
-        reader.onerror=()=>reject(Error('Fail tidak dapat dibaca.'))
-        reader.readAsDataURL(file)
-      })
-      show(await request('slipUpload',{id:row.id,kind,file:encoded}))
+      show(await request('slipUpload',{id:row.id,...await readSlip(input.files[0])}))
       el('message').textContent='Slip diterima dan menunggu semakan.'
     }))
   }
@@ -106,13 +121,25 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   }
   document.head.append(script)
   function submit(id,fn){el(id).onsubmit=e=>{e.preventDefault();run(fn)}}
+  el('mykad').oninput=event=>{
+    const field=event.currentTarget
+    if(/^[0-9]{12}$/.test(field.value)){
+      const digits=field.value
+      field.value=digits.slice(0,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8)
+    }
+    const valid=/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(field.value)
+    field.setCustomValidity(field.value&&!valid?'Masukkan tepat 12 digit dalam format YYMMDD-XX-XXXX.':'')
+  }
   submit('register',async()=>{
     const field=el('mykad')
     const digits=field.value.replaceAll('-','')
-    if(!/^[0-9]{12}$/.test(digits))throw Error('Masukkan 12 digit nombor MyKad atau MyKid.')
-    field.value=''
-    show(await request('register',{name:el('participant').value,birthPrefix:digits.slice(0,6),phone:el('phone').value}))
+    if(!/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(field.value))throw Error('Masukkan 12 digit nombor MyKad atau MyKid.')
+    const slip=await readSlip(el('register-slip').files[0])
+    const result=await request('register',{name:el('participant').value,birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
+    show(result)
     el('register').reset()
+    el('message').textContent='Permohonan diterima. Menunggu pengesahan pendaftaran.'
+    showReceipt(result.rows.find(row=>row.id===result.registeredId))
   })
   el('logout').onclick=async()=>{
     try{if(auth.session)await request('logout')}finally{auth={};location.reload()}

@@ -81,10 +81,12 @@ async function test(){
   now=checkpoint
   console.log('PASS age gate, signed claims, role and session expiry')
   if(!process.env.BROWSER_TEST){
+  const fixtureSlip=Buffer.from('%PDF-1.7\nsynthetic').toString('base64')
   const nodes={}
-  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},replaceChildren(...items){this.items=items}}
+  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},showModal(){this.open=true},replaceChildren(...items){this.items=items}}
   let callback
   const client={
+    FileReader:class{readAsDataURL(){this.result='data:application/pdf;base64,'+fixtureSlip;this.onload()}},
     navigator:{},window:{portalConfig:{mode:'LIVE',client:'example',endpoint:'/mock'},google:{accounts:{id:{initialize(o){callback=o.callback},renderButton(){}}}}},
     document:{getElementById:node,createElement:()=>({append(){},setAttribute(){}}),head:{append:s=>s.onload()}},
     setTimeout(){},location:{reload(){}},
@@ -96,9 +98,14 @@ async function test(){
   await callback({credential:token()})
   assert(!node('register').hidden)
   node('participant').value='Peserta Ujian'
-  node('mykad').value='150123000000'
+  node('mykad').value='150123-00-0000'
   node('phone').value='0100000000'
+  const missingSlip=post('register',{session:post('login',{portal:'participant',token:token()}).session,name:'Tiada slip',birthPrefix:'150123',phone:'0100000000'})
+  assert.equal(missingSlip.code,'SLIP')
+  assert.equal(tables.Peserta.length,1)
+  node('register-slip').files=[{type:'application/pdf',size:20}]
   await submit('register')
+  assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
   assert.equal(tables.Peserta.length,2)
   const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}
   deny('register',data)
@@ -109,7 +116,7 @@ async function test(){
   const otherSession=post('login',{portal:'participant',token:token('other@example.org')}).session
   deny('slipUpload',{...slip,session:otherSession})
   deny('slipUpload',{...slip,kind:'png',session:data.session})
-  assert.equal(post('slipUpload',{...slip,session:data.session}).rows[0].slip,'PENDING')
+  assert.equal(post('list',{session:data.session}).rows[0].slip,'PENDING')
   deny('slipDownload',{id:participantId,session:data.session})
   assert.equal(post('slipDownload',{id:participantId,session:ownerSession}).file,slip.file)
   assert.equal(post('slipReview',{id:participantId,session:ownerSession,status:'REJECTED'}).rows[0].slip,'REJECTED')
@@ -154,7 +161,10 @@ async function test(){
     await page.fill('#participant','Peserta Ujian')
     await page.fill('#mykad','150123000000')
     await page.fill('#phone','0100000000')
+    await page.setInputFiles('#register-slip',{name:'slip.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nsynthetic')})
     await page.click('#register button')
+    await page.waitForSelector('#receipt[open]')
+    await page.click('#receipt-close')
     await page.waitForSelector('#records li')
     assert.equal(tables.Peserta.length,2)
     const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}

@@ -132,39 +132,45 @@ function handle(q){
     saveSession(sessionKey,session)
     const sheet=db.getSheetByName('Peserta')
     const rows=sheet.getDataRange().getValues().slice(1).filter(r=>admin||r[1]===id)
+    const slips=slipRecords(db)
+    const byId=new Map(slips.rows.map((row,index)=>[row[0],{row,index:index+2}]))
+    function saveSlip(participantId){
+      const found=byId.get(participantId)
+      if(!Object.prototype.hasOwnProperty.call(SLIP_TYPES,q.kind)||typeof q.file!=='string'||
+          q.file.length>1398104||q.file.length%4||!q.file.startsWith(SLIP_PREFIX[q.kind])||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(q.file))throw Error('SLIP')
+      if(Utilities.base64Decode(q.file).length>1048576)throw Error('SLIP')
+      const tab=slips.tab||db.insertSheet('SlipBayaran')
+      if(!slips.tab)tab.appendRow(['ID peserta','Dihantar','Format','Status'])
+      const pieces=q.file.match(/.{1,40000}/g)
+      const needed=4+pieces.length
+      if(tab.getMaxColumns()<needed)tab.insertColumnsAfter(tab.getMaxColumns(),needed-tab.getMaxColumns())
+      const record=[participantId,new Date(),q.kind,'PENDING',...pieces]
+      const index=found?found.index:tab.getLastRow()+1
+      if(found)while(record.length<tab.getLastColumn())record.push('')
+      tab.getRange(index,1,1,record.length).setValues([record])
+      byId.set(participantId,{row:record,index})
+    }
+    let registeredId
     if(q.action==='register'){
       const name=String(q.name||'').trim().replace(/\s+/g,' ')
       const age=participantAge(q.birthPrefix)
       check(/^[\p{L}][\p{L}\p{M} .’'/-]{1,99}$/u.test(name) &&
         /^01\d{8,9}$/.test(q.phone))
       check(!rows.some(r=>r[2].toLowerCase()===name.toLowerCase()))
-      const record=[Utilities.getUuid(),id,name,age,"'"+q.phone,new Date(),email]
-      audit('register')
+      registeredId=mac('registration:'+id+':'+name.toLowerCase()).slice(0,24)
+      const record=[registeredId,id,name,age,"'"+q.phone,new Date(),email]
+      saveSlip(registeredId)
       sheet.appendRow(record)
+      audit('register')
       rows.push(record)
     }
-    const slips=slipRecords(db)
-    const byId=new Map(slips.rows.map((row,index)=>[row[0],{row,index:index+2}]))
     if(['slipUpload','slipDownload','slipReview'].includes(q.action)){
       check(typeof q.id==='string'&&rows.some(r=>r[0]===q.id))
       const found=byId.get(q.id)
       if(q.action==='slipUpload'){
         if(found&&found.row[3]!=='REJECTED')throw Error('SLIP_STATUS')
-        if(!Object.prototype.hasOwnProperty.call(SLIP_TYPES,q.kind)||typeof q.file!=='string'||
-            q.file.length>1398104||q.file.length%4||!q.file.startsWith(SLIP_PREFIX[q.kind])||
-            !/^[A-Za-z0-9+/]+={0,2}$/.test(q.file))throw Error('SLIP')
-        const bytes=Utilities.base64Decode(q.file)
-        if(bytes.length>1048576)throw Error('SLIP')
-        const tab=slips.tab||db.insertSheet('SlipBayaran')
-        if(!slips.tab)tab.appendRow(['ID peserta','Dihantar','Format','Status'])
-        const pieces=q.file.match(/.{1,40000}/g)
-        const needed=4+pieces.length
-        if(tab.getMaxColumns()<needed)tab.insertColumnsAfter(tab.getMaxColumns(),needed-tab.getMaxColumns())
-        const record=[q.id,new Date(),q.kind,'PENDING',...pieces]
-        const index=found?found.index:tab.getLastRow()+1
-        if(found&&tab.getLastColumn()>needed)while(record.length<tab.getLastColumn())record.push('')
-        tab.getRange(index,1,1,record.length).setValues([record])
-        byId.set(q.id,{row:record,index})
+        saveSlip(q.id)
       }else{
         check(found)
         if(q.action==='slipDownload'){
@@ -178,6 +184,6 @@ function handle(q){
       }
     }
     if(q.action!=='register')audit(q.action)
-    return {rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4]}:{})}))}
+    return {registeredId,rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4]}:{})}))}
   }finally{try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}
 }

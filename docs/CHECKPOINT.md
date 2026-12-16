@@ -27,3 +27,7 @@ Backend v3 memeriksa umur pada 23 Januari 2027 melalui enam digit tarikh lahir. 
 ## Google sahaja
 
 Apps Script v4 menggunakan Google Sign-In bagi penjaga dan pentadbir. Laluan API penghantaran dan pengesahan OTP telah dibuang. Portal PWA 1.1.1 memaparkan log masuk Google sahaja.
+
+## Permohonan dengan slip wajib
+
+Apps Script v5 memerlukan bukti bayaran sah semasa pendaftaran. Portal 1.1.2 memformat MyKad/MyKid 12 digit sebagai YYMMDD-XX-XXXX dan menjana Slip Pendaftaran berstatus Menunggu pengesahan pendaftaran. Slip boleh dicetak atau disimpan sebagai PDF.

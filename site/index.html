@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.1.1">
-<link rel="stylesheet" href="style.css?v=1.1.1">
+<link rel="manifest" href="manifest.webmanifest?v=1.1.2">
+<link rel="stylesheet" href="style.css?v=1.1.2">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.1.1" defer></script>
+<script src="app.js?v=1.1.2" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -40,7 +40,7 @@
   </section>
   <section class="workspace" id="portal">
     <h2>Pendaftaran peserta</h2>
-<p>Pindahan bank dibuat secara berasingan. Penjaga boleh hantar slip untuk semakan urus setia selepas mendaftar.</p>
+<p>Muat naik bukti pindahan bayaran dalam borang sebelum tekan Daftar peserta. Urus setia akan menyemak permohonan anda.</p>
 <p role="status" id="message">Pendaftaran belum dibuka.</p>
 <div id="login" hidden>
 <label><input type="checkbox" id="admin"> Pentadbir · Google sahaja</label>
@@ -50,9 +50,28 @@
 <h3 id="heading"></h3><ul id="records"></ul>
 <form id="register" hidden>
 <label>Nama penuh peserta<input required id="participant" maxlength="100"></label>
-<label>No. MyKad atau MyKid peserta<input required id="mykad" inputmode="numeric" autocomplete="off" maxlength="14" pattern="[0-9]{12}|[0-9]{6}[-][0-9]{2}[-][0-9]{4}" placeholder="12 digit"></label>
+<label>No. MyKad atau MyKid peserta<input required id="mykad" inputmode="numeric" autocomplete="off" pattern="[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4}" placeholder="YYMMDD-XX-XXXX"></label>
 <p>Peserta mesti genap 10 tahun pada 23 Januari 2027. Portal hanya menghantar enam digit tarikh lahir untuk mengira umur dan tidak menyimpan nombor kad.</p>
 <label>Telefon peserta atau penjaga<input required type="tel" pattern="01[0-9]{8,9}" placeholder="01XXXXXXXX" id="phone"></label>
 <p>Maklumat ini digunakan untuk mengurus penyertaan. Penjaga perlu mendaftarkan peserta bawah umur.</p>
+<label>Bukti bayaran <span>(wajib)</span><input type="file" id="register-slip" accept=".jpg,.jpeg,.png,.pdf" required></label>
+<p>JPG, PNG atau PDF, maksimum 1 MB.</p>
 <button>Daftar peserta</button></form></div></section></main><footer><a href="privacy.html">Notis privasi</a></footer>
+<dialog id="receipt" aria-labelledby="receipt-title">
+  <h2 id="receipt-title">Slip Pendaftaran Legasi Akhir 2027</h2>
+  <dl>
+    <dt>Nama peserta</dt><dd id="receipt-name"></dd>
+    <dt>No. rujukan</dt><dd id="receipt-id"></dd>
+    <dt>Status</dt><dd id="receipt-status"></dd>
+    <dt>Tarikh program</dt><dd>23 Januari 2027</dd>
+  </dl>
+  <div class="receipt-controls"><button type="button" id="receipt-print">Cetak atau simpan PDF</button><button type="button" id="receipt-close">Tutup</button></div>
+</dialog>
+<style>
+#receipt{max-width:min(34rem,90vw);border:1px solid #d6c394;border-radius:1rem;padding:1.5rem;color:#123d31;background:#fffaf0}
+#receipt::backdrop{background:#123d3180}
+#receipt dt{font-weight:bold} #receipt dd{margin:0 0 .75rem;overflow-wrap:anywhere}
+.receipt-controls{display:flex;flex-wrap:wrap;gap:.5rem}
+@media print{body:has(#receipt[open])>*:not(#receipt){display:none}#receipt[open]{position:static;margin:0;max-width:none;border:0}.receipt-controls{display:none}}
+</style>
 </body></html>
