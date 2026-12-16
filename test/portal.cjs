@@ -15,7 +15,7 @@ function token(address=email,overrides={}){
 const context=vm.createContext({
   Date:class extends Date{static now(){return now}},
   Utilities:{base64Decode:s=>Buffer.from(s,'base64'),base64DecodeWebSafe:s=>Buffer.from(s,'base64url'),newBlob:b=>({getDataAsString:()=>b.toString()}),
-    getUuid:crypto.randomUUID,DigestAlgorithm:{SHA_256:1},computeDigest:(_,s)=>[...crypto.createHash('sha256').update(s).digest()],
+    formatDate:d=>d.toISOString().slice(0,10),getUuid:crypto.randomUUID,DigestAlgorithm:{SHA_256:1},computeDigest:(_,s)=>[...crypto.createHash('sha256').update(s).digest()],
     computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()]},
   UrlFetchApp:{fetch:url=>{assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');return {getContentText:()=>JSON.stringify({keys:[key]})}}},
   CacheService:{getScriptCache:()=>({get:k=>k.startsWith("cool:")&&cache.get(k)<=now?null:cache.get(k),put:(k,v)=>cache.set(k,k.startsWith("cool:")?now+60000:v),remove:k=>cache.delete(k)})},
@@ -53,11 +53,11 @@ async function test(){
   cfg.MODE='LIVE'
   deny('send',{email:owner})
   delete cfg.ADMIN_SUB
-  deny('login',{portal:'admin',token:token()})
+  assert.equal(post('login',{portal:'admin',token:token()}).admin,false)
   assert.equal(cfg.ADMIN_SUB,undefined)
   deny('login',{portal:'admin',token:token(owner,{email_verified:false})})
   assert.equal(cfg.ADMIN_SUB,undefined)
-  assert(post('login',{portal:'admin',token:token(owner)}).ok)
+  assert.equal(post('login',{token:token(owner)}).admin,true)
   assert.equal(cfg.ADMIN_SUB,'official')
   deny('login',{portal:'admin',token:token(owner,{sub:'other'})})
   deny('login',{portal:'participant',token:token()+'bad'})
@@ -69,7 +69,7 @@ async function test(){
   const participant=post('login',{portal:'participant',token:token()}).session
   assert(admin&&participant)
   deny('admin',{session:participant})
-  deny('list',{session:admin})
+  assert(post('list',{session:admin}).ok)
   now+=1800000
   deny('admin',{session:admin})
   assert(post('list',{session:participant}).ok)
@@ -80,6 +80,9 @@ async function test(){
   assert(post('login',{portal:'participant',token:token('tes.ter+event@googlemail.com',{hd:undefined})}).ok)
   now=checkpoint
   console.log('PASS age gate, signed claims, role and session expiry')
+  const profile={guardian:'Penjaga Ujian',relationship:'IBU',gender:'L',school:'',allergy:'',health:'',
+    emergency:'Penjaga Kedua',emergencyRelationship:'Bapa',emergencyPhone:'0100000000',consent:true,media:false,
+    payer:'Penjaga Ujian',paidOn:'2026-01-01',reference:'SINTETIK'}
   if(!process.env.BROWSER_TEST){
   const fixtureSlip=Buffer.from('%PDF-1.7\nsynthetic').toString('base64')
   const nodes={}
@@ -100,9 +103,12 @@ async function test(){
   node('participant').value='Peserta Ujian'
   node('mykad').value='150123-00-0000'
   node('phone').value='0100000000'
-  const missingSlip=post('register',{session:post('login',{portal:'participant',token:token()}).session,name:'Tiada slip',birthPrefix:'150123',phone:'0100000000'})
+  const missingSlip=post('register',{session:post('login',{portal:'participant',token:token()}).session,name:'Tiada slip',profile,birthPrefix:'150123',phone:'0100000000'})
   assert.equal(missingSlip.code,'SLIP')
   assert.equal(tables.Peserta.length,1)
+  for(const [key,value] of Object.entries(profile))node(key).value=value
+  node('media').value='TIDAK'
+  node('consent').checked=true
   node('register-slip').files=[{type:'application/pdf',size:20}]
   await submit('register')
   assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
@@ -128,7 +134,6 @@ async function test(){
   await node('logout').onclick()
   await callback({credential:token()})
   assert(node('records').items[0].textContent.includes(data.name))
-  node('admin').checked=true
   await callback({credential:token(owner)})
   assert(node('register').hidden && node('records').items[0].textContent.includes(email))
   assert(tables.Audit.length>1)
@@ -161,6 +166,11 @@ async function test(){
     await page.fill('#participant','Peserta Ujian')
     await page.fill('#mykad','150123000000')
     await page.fill('#phone','0100000000')
+    for(const key of ['guardian','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
+      await page.fill('#'+key,profile[key])
+    for(const key of ['relationship','gender','media'])
+      await page.selectOption('#'+key,key==='media'?'TIDAK':profile[key])
+    await page.check('#consent')
     await page.setInputFiles('#register-slip',{name:'slip.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nsynthetic')})
     await page.click('#register button')
     await page.waitForSelector('#receipt[open]')
@@ -176,7 +186,6 @@ async function test(){
     await page.waitForSelector('#records li')
     credential=token(owner)
     await page.reload()
-    await page.check('#admin')
     await page.click('#google')
     await page.waitForSelector('#records li')
     assert((await page.textContent('#records')).includes(email))

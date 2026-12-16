@@ -103,6 +103,23 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     el('records').replaceChildren(...result.rows.map(row=>{
       const li=document.createElement('li')
       li.textContent=[row.name,row.age+' tahun',row.phone,row.email].filter(Boolean).join(' · ')
+      if(admin&&row.profile){
+        const profile=document.createElement('details')
+        const summary=document.createElement('summary')
+        summary.textContent='Maklumat pendaftaran'
+        profile.append(summary)
+        const labels={guardian:'Penjaga',relationship:'Hubungan',gender:'Jantina',school:'Sekolah',allergy:'Alahan',
+          health:'Kesihatan',emergency:'Kontak kecemasan',emergencyRelationship:'Hubungan kecemasan',emergencyPhone:'Telefon kecemasan',
+          consent:'Kebenaran menyertai program',media:'Kebenaran gambar atau video',payer:'Pembayar',paidOn:'Tarikh bayaran',reference:'Rujukan bayaran'}
+        for(const [key,label] of Object.entries(labels)){
+          const value=row.profile[key]
+          if(value===undefined||value==='')continue
+          const line=document.createElement('p')
+          line.textContent=label+': '+(typeof value==='boolean'?(value?'Ya':'Tidak'):value)
+          profile.append(line)
+        }
+        li.append(profile)
+      }
       if(row.id)slipControls(li,row,admin)
       return li
     }))
@@ -113,9 +130,9 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   script.onload=()=>{
     const gis=window.google.accounts.id
     gis.initialize({client_id:cfg.client,callback:response=>run(async()=>{
-      const admin=el('admin').checked
-      auth={session:(await request('login',{token:response.credential,portal:admin?'admin':'participant'})).session}
-      show(await request(admin?'admin':'list'),admin)
+      const {session,admin}=await request('login',{token:response.credential})
+      auth={session}
+      show(await request('list'),admin===true)
     })})
     gis.renderButton(el('google'),{theme:'outline',size:'large'})
   }
@@ -135,7 +152,12 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     const digits=field.value.replaceAll('-','')
     if(!/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(field.value))throw Error('Masukkan 12 digit nombor MyKad atau MyKid.')
     const slip=await readSlip(el('register-slip').files[0])
-    const result=await request('register',{name:el('participant').value,birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
+    const profile={}
+    for(const key of ['guardian','relationship','gender','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
+      profile[key]=el(key).value
+    profile.media=el('media').value==='YA'
+    profile.consent=el('consent').checked
+    const result=await request('register',{profile,name:el('participant').value,birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
     show(result)
     el('register').reset()
     el('message').textContent='Permohonan diterima. Menunggu pengesahan pendaftaran.'

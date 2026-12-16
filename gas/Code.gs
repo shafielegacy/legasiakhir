@@ -95,9 +95,9 @@ function handle(q){
     const session=sessionKey?JSON.parse(cache.get(sessionKey)||'null'):null
     const authAction=q.action==='login'
     if(!authAction&&(!session||session.end<=now))throw Error('SESSION')
-    if(q.action==='login')check(google&&['admin','participant'].includes(q.portal))
+    if(authAction)check(google)
     const email=authAction?google.email:session.email
-    const admin=q.action==='login'?q.portal==='admin':!authAction&&session.admin
+    const admin=authAction?google.rawEmail===ADMIN:session.admin
     if(admin){
       const pinned=props.getProperty('ADMIN_SUB')
       if(google){
@@ -114,7 +114,7 @@ function handle(q){
     function createSession(sub){
       const token=mac('session:'+Utilities.getUuid()+':'+Utilities.getUuid())
       saveSession(mac('key:'+token),{email,admin,sub})
-      return {session:token}
+      return {session:token,admin}
     }
     const db=SpreadsheetApp.openById(cfg.SHEET)
     check(db.getName()==='Legasi Akhir 2027')
@@ -128,7 +128,7 @@ function handle(q){
       audit(admin?'adminLogout':'logout')
       return {}
     }
-    check(admin? ['admin','slipDownload','slipReview'].includes(q.action) : ['list','register','slipUpload'].includes(q.action))
+    check(admin? ['admin','list','slipDownload','slipReview'].includes(q.action) : ['list','register','slipUpload'].includes(q.action))
     saveSession(sessionKey,session)
     const sheet=db.getSheetByName('Peserta')
     const rows=sheet.getDataRange().getValues().slice(1).filter(r=>admin||r[1]===id)
@@ -159,7 +159,27 @@ function handle(q){
         /^01\d{8,9}$/.test(q.phone))
       check(!rows.some(r=>r[2].toLowerCase()===name.toLowerCase()))
       registeredId=mac('registration:'+id+':'+name.toLowerCase()).slice(0,24)
-      const record=[registeredId,id,name,age,"'"+q.phone,new Date(),email]
+      const profile=q.profile
+      const clean=(value,max,required=false)=>{
+        check(typeof value==='string'&&value.trim().length<=max&&(!required||value.trim().length>0))
+        return value.trim()
+      }
+      check(profile&&['IBU','BAPA','PENJAGA'].includes(profile.relationship)&&
+        ['L','P'].includes(profile.gender)&&typeof profile.media==='boolean'&&profile.consent===true)
+      check(/^01[0-9]{8,9}$/.test(profile.emergencyPhone))
+      const paidOn=clean(profile.paidOn,10,true)
+      check(/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(paidOn))
+      const paidDate=new Date(paidOn+'T00:00:00Z')
+      check(!Number.isNaN(+paidDate)&&paidDate.toISOString().slice(0,10)===paidOn&&paidOn<=Utilities.formatDate(new Date(),'Asia/Kuala_Lumpur','yyyy-MM-dd'))
+      const details={
+        guardian:clean(profile.guardian,100,true),relationship:profile.relationship,
+        gender:profile.gender,school:clean(profile.school,120),
+        allergy:clean(profile.allergy,300),health:clean(profile.health,300),
+        emergency:clean(profile.emergency,100,true),emergencyRelationship:clean(profile.emergencyRelationship,40,true),
+        emergencyPhone:profile.emergencyPhone,media:profile.media,consent:true,
+        payer:clean(profile.payer,100,true),paidOn,reference:clean(profile.reference,40,true)
+      }
+      const record=[registeredId,id,name,age,"'"+q.phone,new Date(),email,JSON.stringify(details)]
       saveSlip(registeredId)
       sheet.appendRow(record)
       audit('register')
@@ -184,6 +204,6 @@ function handle(q){
       }
     }
     if(q.action!=='register')audit(q.action)
-    return {registeredId,rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4]}:{})}))}
+    return {registeredId,rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4],profile:r[7]?JSON.parse(r[7]):null}:{})}))}
   }finally{try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}
 }

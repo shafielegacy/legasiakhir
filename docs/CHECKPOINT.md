@@ -31,3 +31,7 @@ Apps Script v4 menggunakan Google Sign-In bagi penjaga dan pentadbir. Laluan API
 ## Permohonan dengan slip wajib
 
 Apps Script v5 memerlukan bukti bayaran sah semasa pendaftaran. Portal 1.1.2 memformat MyKad/MyKid 12 digit sebagai YYMMDD-XX-XXXX dan menjana Slip Pendaftaran berstatus Menunggu pengesahan pendaftaran. Slip boleh dicetak atau disimpan sebagai PDF.
+
+## Borang penjaga dan peranan Google
+
+Apps Script v6 memilih peranan melalui identiti Google disahkan dan pin subjek bagi akaun admin. Portal 1.2.0 menyusun borang dalam enam seksyen berpandukan Generasi Sunnah. Butiran tambahan disimpan sebagai JSON pada lajur H tab Peserta dan hanya disertakan dalam respons admin. Rekod lama kekal boleh dibuka.
