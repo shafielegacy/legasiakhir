@@ -68,7 +68,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   }
   function showReceipt(row){
     el('receipt-name').textContent=row.name
-    el('receipt-id').textContent=row.id
+    el('receipt-id').textContent='LA27-'+row.id.toUpperCase()
     el('receipt-status').textContent=({
       PENDING:'Menunggu pengesahan pendaftaran',
       APPROVED:'Disahkan urus setia',
