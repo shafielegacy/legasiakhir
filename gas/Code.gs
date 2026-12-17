@@ -82,7 +82,7 @@ function doPost(e){
     request=JSON.parse(e.postData.contents)
     result={ok:true,...handle(request)}
   }catch(error){
-    if(['AGE','MYKAD','SLIP','SLIP_STATUS','SESSION'].includes(error.message))result.code=error.message
+    if(['AGE','MYKAD','SLIP','SLIP_STATUS','SLIP_LIMIT','SESSION'].includes(error.message))result.code=error.message
     else if(request?.action==='login'){
       const known=['GOOGLE_FORMAT','GOOGLE_KEYS','GOOGLE_SIGNATURE','GOOGLE_AUDIENCE','GOOGLE_EXPIRY','GOOGLE_EMAIL','ADMIN_SUBJECT','LOGIN_AUDIT']
       const code=known.includes(error.message)?error.message:'GOOGLE_LOGIN'
@@ -143,7 +143,23 @@ function handle(q){
     check(admin? ['admin','list','slipDownload','slipReview'].includes(q.action) : ['list','register','slipUpload'].includes(q.action))
     saveSession(sessionKey,session)
     const sheet=db.getSheetByName('Peserta')
-    const rows=sheet.getDataRange().getValues().slice(1).filter(r=>admin||r[1]===id)
+    const values=sheet.getDataRange().getValues()
+    const savedRows=values.slice(1)
+    const counterKey='SLIP_SEQUENCE'
+    let sequence=Math.max(Number(props.getProperty(counterKey))||0,...savedRows.map(row=>Number(row[8])||0))
+    function nextSlipNumber(){
+      if(sequence>=9999)throw Error('SLIP_LIMIT')
+      props.setProperty(counterKey,String(++sequence))
+      return sequence
+    }
+    if(!values[0][8])sheet.getRange(1,9).setValue('No. Slip Daftar')
+    for(const [index,row] of savedRows.entries()){
+      if(row[0]&&!row[8]){
+        row[8]=nextSlipNumber()
+        sheet.getRange(index+2,9).setValue(row[8])
+      }
+    }
+    const rows=savedRows.filter(r=>r[0]&&(admin||r[1]===id))
     const slips=slipRecords(db)
     const byId=new Map(slips.rows.map((row,index)=>[row[0],{row,index:index+2}]))
     function saveSlip(participantId){
@@ -192,7 +208,9 @@ function handle(q){
         payer:clean(profile.payer,100,true),paidOn,reference:clean(profile.reference,40,true)
       }
       const record=[registeredId,id,name,age,"'"+q.phone,new Date(),email,JSON.stringify(details)]
+      if(sequence>=9999)throw Error('SLIP_LIMIT')
       saveSlip(registeredId)
+      record.push(nextSlipNumber())
       sheet.appendRow(record)
       audit('register')
       rows.push(record)
@@ -216,6 +234,6 @@ function handle(q){
       }
     }
     if(q.action!=='register')audit(q.action)
-    return {registeredId,rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4],profile:r[7]?JSON.parse(r[7]):null}:{})}))}
+    return {registeredId,rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slipNumber:String(r[8]).padStart(4,'0'),slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4],profile:r[7]?JSON.parse(r[7]):null}:{})}))}
   }finally{try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}
 }

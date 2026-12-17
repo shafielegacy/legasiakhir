@@ -123,6 +123,7 @@ async function test(){
   assert.equal(node('register-button').disabled,false)
   assert.match(node('register-feedback').textContent,/Permohonan diterima/)
   assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
+  assert.equal(node('receipt-id').textContent,'0001')
   assert.equal(tables.Peserta.length,2)
   assert.equal(tables.Peserta[1][2],'PESERTA UJIAN')
   assert.equal(JSON.parse(tables.Peserta[1][7]).guardian,'PENJAGA UJIAN')

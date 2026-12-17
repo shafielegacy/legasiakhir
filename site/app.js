@@ -24,6 +24,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       LOGIN_AUDIT:'Log masuk disahkan tetapi rekod audit tidak dapat disimpan. (LOGIN_AUDIT)',
       MYKAD:'Tarikh lahir dalam nombor MyKad atau MyKid tidak sah.',
       SLIP:'Slip mesti berupa JPG, PNG atau PDF dengan saiz maksimum 1 MB.',
+      SLIP_LIMIT:'Nombor slip sudah mencapai had. Hubungi urus setia.',
       SLIP_STATUS:'Status slip sudah berubah. Muat semula senarai.'})[value.code]||'')
     return value
   }
@@ -83,7 +84,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   }
   function showReceipt(row){
     el('receipt-name').textContent=row.name
-    el('receipt-id').textContent='LA27-'+row.id.toUpperCase()
+    el('receipt-id').textContent=row.slipNumber||'Muat semula rekod'
     el('receipt-status').textContent=({
       PENDING:'Menunggu pengesahan pendaftaran',
       APPROVED:'Disahkan urus setia',
