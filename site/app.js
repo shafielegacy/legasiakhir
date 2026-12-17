@@ -138,19 +138,56 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   }
   document.head.append(script)
   function submit(id,fn){el(id).onsubmit=e=>{e.preventDefault();run(fn)}}
-  el('mykad').oninput=event=>{
-    const field=event.currentTarget
-    if(/^[0-9]{12}$/.test(field.value)){
-      const digits=field.value
-      field.value=digits.slice(0,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8)
+  const mykad=el('mykad')
+  const mykadFeedback=el('mykad-feedback')
+  const invalidMykad='Masukkan tepat 12 digit dalam format YYMMDD-XX-XXXX.'
+  const tooYoung='Anak belum genap 10 tahun pada 23 Januari 2027.'
+  function checkMykad(){
+    const digits=mykad.value.replaceAll('-','')
+    let error=''
+    if(!/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(mykad.value)){
+      error=invalidMykad
+    }else{
+      const yy=Number(digits.slice(0,2)), month=Number(digits.slice(2,4)), day=Number(digits.slice(4,6))
+      const year=(yy<=27?2000:1900)+yy
+      const date=new Date(Date.UTC(year,month-1,day))
+      if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)
+        error='Tarikh lahir dalam nombor MyKid atau MyKad tidak sah.'
+      else if(2027-year-Number(month>1||day>23)<10)error=tooYoung
     }
-    const valid=/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(field.value)
-    field.setCustomValidity(field.value&&!valid?'Masukkan tepat 12 digit dalam format YYMMDD-XX-XXXX.':'')
+    mykad.setCustomValidity(error)
+    mykadFeedback.textContent=error
+    mykad.setAttribute('aria-invalid',String(Boolean(error)))
+    return !error
   }
+  const formatMykad=digits=>digits.slice(0,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8)
+  mykad.onpaste=event=>{
+    const raw=event.clipboardData.getData('text').trim()
+    event.preventDefault()
+    if(!/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(raw)){
+      mykad.setCustomValidity(invalidMykad)
+      mykadFeedback.textContent=invalidMykad
+      mykad.setAttribute('aria-invalid','true')
+      return
+    }
+    mykad.value=formatMykad(raw.replaceAll('-',''))
+    checkMykad()
+  }
+  mykad.oninput=()=>{
+    const digits=mykad.value.replace(/[^0-9]/g,'').slice(0,12)
+    if(digits.length===12)mykad.value=formatMykad(digits)
+    else mykad.value=digits
+    if(digits.length===12)checkMykad()
+    else{
+      mykad.setCustomValidity('')
+      mykadFeedback.textContent=''
+      mykad.setAttribute('aria-invalid','false')
+    }
+  }
+  mykad.onblur=()=>{if(mykad.value)checkMykad()}
   submit('register',async()=>{
-    const field=el('mykad')
-    const digits=field.value.replaceAll('-','')
-    if(!/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(field.value))throw Error('Masukkan 12 digit nombor MyKad atau MyKid.')
+    if(!checkMykad())return
+    const digits=mykad.value.replaceAll('-','')
     const slip=await readSlip(el('register-slip').files[0])
     const profile={}
     for(const key of ['guardian','relationship','gender','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
@@ -160,6 +197,9 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     const result=await request('register',{profile,name:el('participant').value,birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
     show(result)
     el('register').reset()
+    mykad.setCustomValidity('')
+    mykadFeedback.textContent=''
+    mykad.setAttribute('aria-invalid','false')
     el('message').textContent='Permohonan diterima. Menunggu pengesahan pendaftaran.'
     showReceipt(result.rows.find(row=>row.id===result.registeredId))
   })

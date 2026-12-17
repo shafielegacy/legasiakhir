@@ -86,7 +86,7 @@ async function test(){
   if(!process.env.BROWSER_TEST){
   const fixtureSlip=Buffer.from('%PDF-1.7\nsynthetic').toString('base64')
   const nodes={}
-  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},showModal(){this.open=true},replaceChildren(...items){this.items=items}}
+  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},showModal(){this.open=true},setCustomValidity(value){this.validationMessage=value},setAttribute(){},replaceChildren(...items){this.items=items}}
   let callback
   const client={
     FileReader:class{readAsDataURL(){this.result='data:application/pdf;base64,'+fixtureSlip;this.onload()}},
@@ -101,7 +101,13 @@ async function test(){
   await callback({credential:token()})
   assert(!node('register').hidden)
   node('participant').value='Peserta Ujian'
+  node('mykad').value='170124000000000'
+  node('mykad').oninput()
+  assert.equal(node('mykad').value,'170124-00-0000')
+  assert.match(node('mykad-feedback').textContent,/belum genap 10 tahun/)
   node('mykad').value='150123-00-0000'
+  node('mykad').oninput()
+  assert.equal(node('mykad-feedback').textContent,'')
   node('phone').value='0100000000'
   const missingSlip=post('register',{session:post('login',{portal:'participant',token:token()}).session,name:'Tiada slip',profile,birthPrefix:'150123',phone:'0100000000'})
   assert.equal(missingSlip.code,'SLIP')
