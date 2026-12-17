@@ -92,7 +92,7 @@ async function test(){
     FileReader:class{readAsDataURL(){this.result='data:application/pdf;base64,'+fixtureSlip;this.onload()}},
     navigator:{},window:{portalConfig:{mode:'LIVE',client:'example',endpoint:'/mock'},google:{accounts:{id:{initialize(o){callback=o.callback},renderButton(){}}}}},
     document:{getElementById:node,createElement:()=>({append(){},setAttribute(){}}),head:{append:s=>s.onload()}},
-    setTimeout(){},location:{reload(){}},
+    setTimeout(callback){callback()},location:{reload(){}},
     fetch:async(url,req)=>{assert.equal(url,'/mock');const q=JSON.parse(req.body);return {json:()=>post(q.action,q)}}
   }
   for(const id of read('site/app.js').matchAll(/el\('([^']+)'\)/g))assert(read('site/index.html').includes('id="'+id[1]+'"'))

@@ -238,6 +238,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     run(register,true)
   }
   async function register(){
+    const started=Date.now()
     const digits=mykad.value.replaceAll('-','')
     const profile={}
     for(const key of ['guardian','relationship','gender','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
@@ -248,6 +249,8 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     const details={profile,name:el('participant').value.toLocaleUpperCase('ms-MY'),birthPrefix:digits.slice(0,6),phone:el('phone').value}
     const slip=await readSlip(el('register-slip').files[0])
     const result=await request('register',{...details,...slip})
+    const remaining=550-(Date.now()-started)
+    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining))
     show(result)
     el('register').reset()
     mykad.setCustomValidity('')

@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.2.6">
-<link rel="stylesheet" href="style.css?v=1.2.6">
+<link rel="manifest" href="manifest.webmanifest?v=1.2.7">
+<link rel="stylesheet" href="style.css?v=1.2.7">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.2.6" defer></script>
+<script src="app.js?v=1.2.7" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -127,6 +127,9 @@
 .register-section .consent input{width:auto}
 #receipt{box-sizing:border-box;width:min(42rem,calc(100% - 1.5rem));max-height:calc(100dvh - 2rem);padding:0;border:1px solid #d8c59a;border-radius:1.25rem;color:#123d31;background:#fffaf0;box-shadow:0 1.1rem 4rem #06231855}
 #receipt::backdrop{background:#08291f91}
+#receipt[open]{animation:receipt-enter .26s cubic-bezier(.2,.75,.25,1) both}
+@keyframes receipt-enter{from{opacity:0;transform:translateY(.55rem) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#receipt[open]{animation:none}}
 .receipt-paper{position:relative;overflow:hidden;background:#fffdf7}
 .receipt-header{display:flex;align-items:center;gap:1rem;padding:1.5rem clamp(1rem,4vw,2rem);border-bottom:4px solid #bf963f;background:#123d31;background:linear-gradient(135deg,#0d3328,#225640);color:#fff9e9}
 .receipt-header img{flex:none;border-radius:.85rem;border:1px solid #caab68}
@@ -152,7 +155,7 @@
 @media print{
   html:has(#receipt[open]),body:has(#receipt[open]){overflow:visible!important;background:#fff!important}
   body:has(#receipt[open])>*:not(#receipt){display:none!important}
-  #receipt[open]{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;max-height:none;margin:0;padding:14mm;border:0;border-radius:0;box-shadow:none;background:#fff}
+  #receipt[open]{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;max-height:none;margin:0;padding:14mm;border:0;border-radius:0;box-shadow:none;background:#fff;animation:none}
   #receipt::backdrop{display:none}
   .receipt-paper{border:1px solid #cbb377;border-radius:3mm;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .receipt-controls{display:none!important}
