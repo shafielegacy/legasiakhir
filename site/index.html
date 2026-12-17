@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.2.5">
-<link rel="stylesheet" href="style.css?v=1.2.5">
+<link rel="manifest" href="manifest.webmanifest?v=1.2.6">
+<link rel="stylesheet" href="style.css?v=1.2.6">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.2.5" defer></script>
+<script src="app.js?v=1.2.6" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -87,17 +87,26 @@
 </button></form>
 <p id="register-feedback" role="status" aria-atomic="true"></p></div></section></main><footer><a href="privacy.html">Notis privasi</a></footer>
 <dialog id="receipt" aria-labelledby="receipt-title">
-  <header class="receipt-header">
-    <img src="pwa-192.png" width="52" height="52" alt="">
-    <div><h2 id="receipt-title">Legasi Akhir 2027</h2><p>Slip Pendaftaran Peserta</p></div>
-  </header>
-  <div class="receipt-number"><span>No. Slip Daftar</span><strong id="receipt-id"></strong></div>
-  <dl>
-    <dt>Nama peserta</dt><dd id="receipt-name"></dd>
-    <dt>Status</dt><dd id="receipt-status"></dd>
-    <dt>Tarikh program</dt><dd>23 Januari 2027</dd>
-    <dt>Tempat</dt><dd>Masjid At-Taqwa, Kg. Paya Lebar, Masjid Tanah</dd>
-  </dl>
+  <article class="receipt-paper">
+    <header class="receipt-header">
+      <img src="pwa-192.png" width="74" height="74" alt="">
+      <div>
+        <p class="receipt-organiser">Syafie Legacy</p>
+        <h2 id="receipt-title">Legasi Akhir 2027</h2>
+        <p class="receipt-subtitle">Slip Pendaftaran Peserta</p>
+      </div>
+    </header>
+    <div class="receipt-body">
+      <div class="receipt-number"><span>No. Slip Daftar</span><strong id="receipt-id"></strong></div>
+      <dl class="receipt-details">
+        <div class="receipt-participant"><dt>Nama peserta</dt><dd id="receipt-name"></dd></div>
+        <div class="receipt-status"><dt>Status permohonan</dt><dd id="receipt-status"></dd></div>
+        <div><dt>Tarikh dan masa</dt><dd>Sabtu, 23 Januari 2027<br><span>9.00 pagi – 4.00 petang</span></dd></div>
+        <div><dt>Tempat</dt><dd>Masjid At-Taqwa<br><span>Kg. Paya Lebar, Masjid Tanah</span></dd></div>
+      </dl>
+    </div>
+    <footer class="receipt-footer">Simpan slip ini untuk rujukan pendaftaran.</footer>
+  </article>
   <div class="receipt-controls"><button type="button" id="receipt-print">Cetak atau simpan PDF</button><button type="button" id="receipt-close">Tutup</button></div>
 </dialog>
 <style>
@@ -116,17 +125,37 @@
 .register-section select,.register-section textarea{width:100%;font:inherit;padding:.55rem;border:1px solid #c5b68f;border-radius:.5rem;background:#fff}
 .register-section .consent{display:flex;align-items:flex-start;gap:.5rem}
 .register-section .consent input{width:auto}
-#receipt{max-width:min(34rem,90vw);border:1px solid #d6c394;border-radius:1rem;padding:1.5rem;color:#123d31;background:#fffaf0}
-.receipt-header{display:flex;align-items:center;gap:.8rem;padding-bottom:.9rem;border-bottom:2px solid #bd984b}
-.receipt-header img{border-radius:.65rem;flex:none}
-.receipt-header h2,.receipt-header p{margin:0}
-.receipt-header p{margin-top:.2rem}
-.receipt-number{margin:1rem 0;padding:.75rem 1rem;border:1px solid #d6c394;border-radius:.6rem}
-.receipt-number span,.receipt-number strong{display:block}
-.receipt-number strong{font-family:monospace;overflow-wrap:anywhere}
-#receipt::backdrop{background:#123d3180}
-#receipt dt{font-weight:bold} #receipt dd{margin:0 0 .75rem;overflow-wrap:anywhere}
-.receipt-controls{display:flex;flex-wrap:wrap;gap:.5rem}
-@media print{body:has(#receipt[open])>*:not(#receipt){display:none}#receipt[open]{position:static;margin:0;max-width:none;border:0}.receipt-controls{display:none}}
+#receipt{box-sizing:border-box;width:min(42rem,calc(100% - 1.5rem));max-height:calc(100dvh - 2rem);padding:0;border:1px solid #d8c59a;border-radius:1.25rem;color:#123d31;background:#fffaf0;box-shadow:0 1.1rem 4rem #06231855}
+#receipt::backdrop{background:#08291f91}
+.receipt-paper{position:relative;overflow:hidden;background:#fffdf7}
+.receipt-header{display:flex;align-items:center;gap:1rem;padding:1.5rem clamp(1rem,4vw,2rem);border-bottom:4px solid #bf963f;background:#123d31;background:linear-gradient(135deg,#0d3328,#225640);color:#fff9e9}
+.receipt-header img{flex:none;border-radius:.85rem;border:1px solid #caab68}
+.receipt-header h2{font:700 clamp(1.55rem,5vw,2.45rem)/1.12 Georgia,serif;letter-spacing:-.025em;margin:.2rem 0}
+.receipt-header p{margin:0}
+.receipt-organiser{color:#f6db99;font-size:.7rem;font-weight:750;letter-spacing:.17em;text-transform:uppercase}
+.receipt-subtitle{color:#e4eadb;font-size:.91rem}
+.receipt-body{padding:1.35rem clamp(1rem,4vw,2rem) 1.4rem}
+.receipt-number{display:grid;gap:.3rem;margin-bottom:1rem;padding:.75rem .9rem;border:1px solid #d9c593;border-left:4px solid #b58b37;border-radius:.55rem;background:#fcf4df}
+.receipt-number span,.receipt-details dt{font-size:.76rem;font-weight:750;letter-spacing:.045em;text-transform:uppercase}
+.receipt-number strong{font-family:ui-monospace,monospace;font-size:clamp(.8rem,3vw,1.05rem);overflow-wrap:anywhere}
+.receipt-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:0}
+.receipt-details>div{border:1px solid #dce3d6;padding:.75rem .9rem;border-radius:.55rem}
+.receipt-details dd{margin:.3rem 0 0;overflow-wrap:anywhere;font-weight:650}
+.receipt-details dd span{font-weight:450}
+.receipt-participant,.receipt-status{grid-column:1/-1}
+.receipt-participant dd{font-size:1.2rem}
+.receipt-details .receipt-status{background:#fff6db;border-color:#e4ce95;color:#5c4015}
+.receipt-footer{border-top:1px solid #e4d9ba;color:#496457;padding:.75rem clamp(1rem,4vw,2rem);font-size:.8rem}
+.receipt-controls{display:flex;flex-wrap:wrap;gap:.5rem;padding:.8rem 1rem;border-top:1px solid #e4d9ba}
+@media(max-width:380px){.receipt-details{grid-template-columns:1fr}.receipt-header img{width:52px;height:52px}}
+@page{size:A4;margin:0}
+@media print{
+  html:has(#receipt[open]),body:has(#receipt[open]){overflow:visible!important;background:#fff!important}
+  body:has(#receipt[open])>*:not(#receipt){display:none!important}
+  #receipt[open]{display:block;position:static;box-sizing:border-box;width:100%;max-width:none;max-height:none;margin:0;padding:14mm;border:0;border-radius:0;box-shadow:none;background:#fff}
+  #receipt::backdrop{display:none}
+  .receipt-paper{border:1px solid #cbb377;border-radius:3mm;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .receipt-controls{display:none!important}
+}
 </style>
 </body></html>
