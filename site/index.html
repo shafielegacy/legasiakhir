@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.2.3">
-<link rel="stylesheet" href="style.css?v=1.2.3">
+<link rel="manifest" href="manifest.webmanifest?v=1.2.4">
+<link rel="stylesheet" href="style.css?v=1.2.4">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.2.3" defer></script>
+<script src="app.js?v=1.2.4" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -49,12 +49,12 @@
 <h3 id="heading"></h3><ul id="records"></ul>
 <form id="register" hidden>
 <fieldset class="register-section"><legend>1. Maklumat penjaga</legend>
-<label>Nama penuh penjaga<input id="guardian" required maxlength="100" autocomplete="name"></label>
+<label>Nama penuh penjaga<input id="guardian" autocapitalize="characters" required maxlength="100" autocomplete="name"></label>
 <label>Hubungan dengan peserta<select id="relationship" required><option value="">Pilih hubungan</option><option value="IBU">Ibu</option><option value="BAPA">Bapa</option><option value="PENJAGA">Penjaga</option></select></label>
 <label>No. WhatsApp penjaga<input required type="tel" pattern="01[0-9]{8,9}" placeholder="01XXXXXXXX" autocomplete="tel" id="phone"></label>
 </fieldset>
 <fieldset class="register-section"><legend>2. Maklumat anak</legend>
-<label>Nama penuh peserta<input required id="participant" maxlength="100"></label>
+<label>Nama penuh peserta<input required id="participant" autocapitalize="characters" maxlength="100"></label>
 <label>No. MyKad atau MyKid peserta<input required id="mykad" maxlength="14" aria-describedby="mykad-feedback mykad-rule" inputmode="numeric" autocomplete="off" pattern="[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4}" placeholder="YYMMDD-XX-XXXX"></label>
 <p id="mykad-feedback" aria-live="polite" style="color:#9b2525;font-weight:600"></p>
 <p id="mykad-rule">Peserta mesti genap 10 tahun pada 23 Januari 2027. Portal hanya menghantar enam digit tarikh lahir untuk mengira umur dan tidak menyimpan nombor kad.</p>

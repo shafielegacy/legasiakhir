@@ -145,6 +145,18 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   }
   document.head.append(script)
   function submit(id,fn){el(id).onsubmit=e=>{e.preventDefault();run(fn)}}
+  for(const id of ['guardian','participant']){
+    const field=el(id)
+    field.oninput=event=>{
+      if(event.isComposing)return
+      const {value,selectionStart,selectionEnd}=field
+      const upper=value.toLocaleUpperCase('ms-MY')
+      if(value===upper)return
+      field.value=upper
+      field.setSelectionRange(value.slice(0,selectionStart).toLocaleUpperCase('ms-MY').length,
+        value.slice(0,selectionEnd).toLocaleUpperCase('ms-MY').length)
+    }
+  }
   const mykad=el('mykad')
   const mykadFeedback=el('mykad-feedback')
   const invalidMykad='Masukkan tepat 12 digit dalam format YYMMDD-XX-XXXX.'
@@ -199,9 +211,10 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     const profile={}
     for(const key of ['guardian','relationship','gender','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
       profile[key]=el(key).value
+    profile.guardian=profile.guardian.toLocaleUpperCase('ms-MY')
     profile.media=el('media').value==='YA'
     profile.consent=el('consent').checked
-    const result=await request('register',{profile,name:el('participant').value,birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
+    const result=await request('register',{profile,name:el('participant').value.toLocaleUpperCase('ms-MY'),birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
     show(result)
     el('register').reset()
     mykad.setCustomValidity('')
