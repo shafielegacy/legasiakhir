@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.3.5">
-<link rel="stylesheet" href="style.css?v=1.3.5">
+<link rel="manifest" href="manifest.webmanifest?v=1.3.6">
+<link rel="stylesheet" href="style.css?v=1.3.6">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.3.5" defer></script>
+<script src="app.js?v=1.3.6" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -29,8 +29,8 @@
         <li><strong>Masjid At-Taqwa</strong><span>Kg. Paya Lebar, Masjid Tanah</span></li>
         <li><strong>RM70 seorang</strong><span>Umur 10 tahun ke atas</span></li>
       </ul>
-      <p class="payment-contact"><a href="https://wa.me/60164025193"><span><strong>WhatsApp Ustaz Shafie</strong><small>Minta nombor akaun bank</small></span><span aria-hidden="true">↗</span></a></p>
-      <a class="hero-link" href="#portal">Buka portal program <span aria-hidden="true">↓</span></a>
+      <p class="payment-contact"><a id="minta-akaun-bank" href="https://wa.me/60164025193"><span><strong>WhatsApp Ustaz Shafie</strong><small>Minta nombor akaun bank</small></span><span aria-hidden="true">↗</span></a></p>
+      <a class="hero-link" href="#cara-daftar">Cara daftar program <span aria-hidden="true">↓</span></a>
     </div>
     <figure class="poster">
       <a href="legasi-akhir-2027.webp" target="_blank" rel="noopener">
@@ -38,6 +38,17 @@
       </a>
       <figcaption>Memanah · Amali solat dan wuduk · Pengurusan jenazah</figcaption>
     </figure>
+  </section>
+  <section class="workspace registration-guide" id="cara-daftar" aria-labelledby="guide-title">
+    <h2 id="guide-title">Cara daftar</h2>
+    <p>Pastikan anak genap 10 tahun pada 23 Januari 2027.</p>
+    <ol class="guide-steps">
+      <li><div><strong>Minta nombor akaun bank</strong><p>Tekan <a href="#minta-akaun-bank">WhatsApp Ustaz Shafie</a> di atas.</p></div></li>
+      <li><div><strong>Bayar RM70 seorang</strong><p>Buat pindahan dan simpan bukti bayaran dalam format JPG, PNG atau PDF, maksimum 1 MB.</p></div></li>
+      <li><div><strong>Log masuk dengan Google</strong><p>Guna <a href="#portal">akaun Google penjaga</a>.</p></div></li>
+      <li><div><strong>Isi borang dan hantar</strong><p>Isi maklumat anak, muat naik bukti bayaran dan tekan Daftar peserta.</p></div></li>
+      <li><div><strong>Simpan slip dan semak status</strong><p>Cetak atau simpan slip pendaftaran. Masuk semula dengan akaun yang sama untuk semak status kelulusan.</p></div></li>
+    </ol>
   </section>
   <section class="workspace" id="portal">
     <h2>Pendaftaran peserta</h2>
@@ -175,6 +186,12 @@
 .payment-contact a:focus-visible{outline:3px solid #f6db99;outline-offset:3px}
 @media(max-width:540px){.payment-contact a{width:100%;box-sizing:border-box}}
 @media(prefers-reduced-motion:reduce){.payment-contact a{transition:none}}
+.registration-guide p{margin:.2rem 0 0}
+.guide-steps{display:grid;gap:.85rem;margin:1rem 0 0;padding:0;list-style:none;counter-reset:guide-step}
+.guide-steps li{display:grid;grid-template-columns:auto 1fr;gap:.75rem;align-items:start;padding:.7rem .8rem;border:1px solid #e2d7b6;border-radius:.75rem;background:#fffdf3;counter-increment:guide-step}
+.guide-steps li::before{content:counter(guide-step);display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:#184a37;color:#fff7da;font-weight:750;box-shadow:0 2px 0 #0e3327}
+.guide-steps a{color:#165743;text-underline-offset:.15em;font-weight:650}
+#minta-akaun-bank,#cara-daftar,#portal{scroll-margin-top:1rem}
 .register-section{display:grid;gap:.7rem;margin:1rem 0;border:1px solid #d6c394;border-radius:.85rem;padding:1rem;min-width:0}
 #register-button{display:flex;align-items:center;justify-content:center;gap:.6rem}
 #register-button:disabled{cursor:wait;opacity:.82}
