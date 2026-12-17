@@ -27,13 +27,28 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       SLIP_STATUS:'Status slip sudah berubah. Muat semula senarai.'})[value.code]||'')
     return value
   }
-  async function run(fn){
+  async function run(fn,registration=false){
     if(busy)return
     busy=true
+    if(registration){
+      el('register-button').disabled=true
+      el('register-button-label').textContent='Menghantar…'
+      el('register').setAttribute('aria-busy','true')
+      registrationStatus('Sedang memproses permohonan…')
+    }
     el('message').textContent='Sila tunggu…'
     try{await fn()}catch(error){
-      el('message').textContent=error.message||'Permintaan gagal. Semak akses, kod atau pendaftaran sedia ada. Log masuk semula jika sesi tamat.'
-    }finally{busy=false}
+      const message=error.message||'Permintaan gagal. Semak akses atau pendaftaran sedia ada. Log masuk semula jika sesi tamat.'
+      el('message').textContent=message
+      if(registration)registrationStatus(message,'error')
+    }finally{
+      busy=false
+      if(registration){
+        el('register-button').disabled=false
+        el('register-button-label').textContent='Daftar peserta'
+        el('register').setAttribute('aria-busy','false')
+      }
+    }
   }
   const slipTypes={jpeg:'image/jpeg',png:'image/png',pdf:'application/pdf'}
   const slipStatus={PENDING:'Menunggu semakan',APPROVED:'Disahkan urus setia',REJECTED:'Ditolak · hantar slip baharu'}
@@ -144,7 +159,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     gis.renderButton(el('google'),{theme:'outline',size:'large'})
   }
   document.head.append(script)
-  function submit(id,fn){el(id).onsubmit=e=>{e.preventDefault();run(fn)}}
+
   for(const id of ['guardian','participant']){
     const field=el(id)
     field.oninput=event=>{
@@ -204,25 +219,44 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     }
   }
   mykad.onblur=()=>{if(mykad.value)checkMykad()}
-  submit('register',async()=>{
-    if(!checkMykad())return
+  function registrationStatus(message,kind='progress'){
+    const feedback=el('register-feedback')
+    feedback.setAttribute('data-kind',kind)
+    feedback.textContent=message
+  }
+  el('register').addEventListener('invalid',()=>{
+    registrationStatus('Semak medan yang ditanda sebelum menghantar permohonan.','error')
+  },true)
+  el('register').onsubmit=event=>{
+    event.preventDefault()
+    if(busy)return
+    if(!checkMykad()){
+      registrationStatus(mykadFeedback.textContent,'error')
+      mykad.reportValidity()
+      return
+    }
+    run(register,true)
+  }
+  async function register(){
     const digits=mykad.value.replaceAll('-','')
-    const slip=await readSlip(el('register-slip').files[0])
     const profile={}
     for(const key of ['guardian','relationship','gender','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
       profile[key]=el(key).value
     profile.guardian=profile.guardian.toLocaleUpperCase('ms-MY')
     profile.media=el('media').value==='YA'
     profile.consent=el('consent').checked
-    const result=await request('register',{profile,name:el('participant').value.toLocaleUpperCase('ms-MY'),birthPrefix:digits.slice(0,6),phone:el('phone').value,...slip})
+    const details={profile,name:el('participant').value.toLocaleUpperCase('ms-MY'),birthPrefix:digits.slice(0,6),phone:el('phone').value}
+    const slip=await readSlip(el('register-slip').files[0])
+    const result=await request('register',{...details,...slip})
     show(result)
     el('register').reset()
     mykad.setCustomValidity('')
     mykadFeedback.textContent=''
     mykad.setAttribute('aria-invalid','false')
     el('message').textContent='Permohonan diterima. Menunggu pengesahan pendaftaran.'
+    registrationStatus('Permohonan diterima. Menunggu pengesahan pendaftaran.','success')
     showReceipt(result.rows.find(row=>row.id===result.registeredId))
-  })
+  }
   el('logout').onclick=async()=>{
     try{if(auth.session)await request('logout')}finally{auth={};location.reload()}
   }

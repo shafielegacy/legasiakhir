@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.2.4">
-<link rel="stylesheet" href="style.css?v=1.2.4">
+<link rel="manifest" href="manifest.webmanifest?v=1.2.5">
+<link rel="stylesheet" href="style.css?v=1.2.5">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.2.4" defer></script>
+<script src="app.js?v=1.2.5" defer></script>
 </head>
 <body>
 <header class="shell masthead">
@@ -82,7 +82,10 @@
 <p>JPG, PNG atau PDF, maksimum 1 MB.</p>
 </fieldset>
 <p>Semak butiran anak dan bukti bayaran sebelum menghantar permohonan.</p>
-<button>Daftar peserta</button></form></div></section></main><footer><a href="privacy.html">Notis privasi</a></footer>
+<button id="register-button" type="submit">
+  <span class="register-spinner" aria-hidden="true"></span><span id="register-button-label">Daftar peserta</span>
+</button></form>
+<p id="register-feedback" role="status" aria-atomic="true"></p></div></section></main><footer><a href="privacy.html">Notis privasi</a></footer>
 <dialog id="receipt" aria-labelledby="receipt-title">
   <header class="receipt-header">
     <img src="pwa-192.png" width="52" height="52" alt="">
@@ -99,6 +102,15 @@
 </dialog>
 <style>
 .register-section{display:grid;gap:.7rem;margin:1rem 0;border:1px solid #d6c394;border-radius:.85rem;padding:1rem;min-width:0}
+#register-button{display:flex;align-items:center;justify-content:center;gap:.6rem}
+#register-button:disabled{cursor:wait;opacity:.82}
+.register-spinner{display:none;width:1.15em;height:1.15em;border:.15em solid currentColor;border-right-color:transparent;border-radius:50%}
+#register-button:disabled .register-spinner{display:inline-block;animation:register-spin .8s linear infinite}
+@keyframes register-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#register-button:disabled .register-spinner{animation:none}}
+#register-feedback:empty{display:none}
+#register-feedback{margin:.5rem 0 0;font-weight:600}
+#register-feedback[data-kind="error"]{color:#9b2525}
 .register-section legend{font-weight:700;padding:0 .35rem}
 .register-section label{display:grid;gap:.25rem}
 .register-section select,.register-section textarea{width:100%;font:inherit;padding:.55rem;border:1px solid #c5b68f;border-radius:.5rem;background:#fff}

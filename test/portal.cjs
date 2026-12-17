@@ -86,7 +86,7 @@ async function test(){
   if(!process.env.BROWSER_TEST){
   const fixtureSlip=Buffer.from('%PDF-1.7\nsynthetic').toString('base64')
   const nodes={}
-  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},showModal(){this.open=true},setCustomValidity(value){this.validationMessage=value},setAttribute(){},replaceChildren(...items){this.items=items}}
+  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},showModal(){this.open=true},setCustomValidity(value){this.validationMessage=value},setAttribute(){},addEventListener(){},replaceChildren(...items){this.items=items}}
   let callback
   const client={
     FileReader:class{readAsDataURL(){this.result='data:application/pdf;base64,'+fixtureSlip;this.onload()}},
@@ -116,7 +116,12 @@ async function test(){
   node('media').value='TIDAK'
   node('consent').checked=true
   node('register-slip').files=[{type:'application/pdf',size:20}]
-  await submit('register')
+  const registration=submit('register')
+  assert.equal(node('register-button').disabled,true)
+  assert.match(node('register-feedback').textContent,/Sedang memproses/)
+  await registration
+  assert.equal(node('register-button').disabled,false)
+  assert.match(node('register-feedback').textContent,/Permohonan diterima/)
   assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
   assert.equal(tables.Peserta.length,2)
   assert.equal(tables.Peserta[1][2],'PESERTA UJIAN')
