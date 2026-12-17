@@ -152,6 +152,13 @@ async function test(){
   assert(node('records').items[0].textContent.includes(data.name.toLocaleUpperCase('ms-MY')))
   await callback({credential:token(owner)})
   assert(node('register').hidden && node('records').items[0].textContent.includes(email))
+  assert.equal(node('admin-tools').hidden,false)
+  node('admin-report-link').onclick()
+  assert.equal(node('admin-report').hidden,false)
+  assert.equal(node('report-total').textContent,'1')
+  await node('admin-reload').onclick()
+  assert.equal(node('admin-report').hidden,false)
+  assert.equal(node('admin-reload').disabled,false)
   assert(tables.Audit.length>1)
   console.log('PASS simulated Google registration, age gate, slip review and admin access')
     return

@@ -125,10 +125,68 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       el('message').textContent='Slip diterima dan menunggu semakan.'
     }))
   }
+  let isAdmin=false
+  let adminView='participants'
+  function showAdminView(view){
+    if(!isAdmin)return
+    adminView=view
+    const reporting=view==='report'
+    el('heading').hidden=reporting
+    el('records').hidden=reporting
+    el('admin-report').hidden=!reporting
+    el('admin-participants').setAttribute('aria-pressed',String(!reporting))
+    el('admin-report-link').setAttribute('aria-pressed',String(reporting))
+  }
+  function renderReport(rows){
+    const counts={APPROVED:0,PENDING:0,REJECTED:0,missing:0}
+    for(const row of rows){
+      if(row.slip==='APPROVED'||row.slip==='PENDING'||row.slip==='REJECTED')counts[row.slip]++
+      else counts.missing++
+    }
+    el('report-total').textContent=String(rows.length)
+    el('report-approved').textContent=String(counts.APPROVED)
+    el('report-pending').textContent=String(counts.PENDING)
+    el('report-rejected').textContent=String(counts.REJECTED)
+    el('report-missing').textContent=String(counts.missing)
+    el('report-empty').hidden=rows.length>0
+    el('report-table').hidden=!rows.length
+    el('report-rows').replaceChildren(...rows.map(row=>{
+      const tr=document.createElement('tr')
+      for(const value of [row.slipNumber||'—',row.name,row.age??'—',slipStatus[row.slip]||'Tiada bukti bayaran']){
+        const td=document.createElement('td')
+        td.textContent=value
+        tr.append(td)
+      }
+      return tr
+    }))
+  }
+  el('admin-participants').onclick=()=>showAdminView('participants')
+  el('admin-report-link').onclick=()=>showAdminView('report')
+  el('admin-reload').onclick=()=>{
+    if(!isAdmin||busy)return
+    return run(async()=>{
+      const refresh=el('admin-reload')
+      refresh.disabled=true
+      try{show(await request('list'),true)}
+      finally{refresh.disabled=false}
+    },false,'Memuat semula data admin…')
+  }
   function show(result,admin=false){
     el('login').hidden=true
     el('account').hidden=false
+    isAdmin=admin
     el('register').hidden=admin
+    el('admin-tools').hidden=!admin
+    if(admin){
+      renderReport(result.rows)
+      showAdminView(adminView)
+    }else{
+      adminView='participants'
+      el('heading').hidden=false
+      el('records').hidden=false
+      el('admin-report').hidden=true
+      el('report-rows').replaceChildren()
+    }
     el('heading').textContent=admin?'Semua peserta':'Peserta anda'
     el('records').replaceChildren(...result.rows.map(row=>{
       const li=document.createElement('li')
