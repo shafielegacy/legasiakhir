@@ -119,6 +119,8 @@ async function test(){
   await submit('register')
   assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
   assert.equal(tables.Peserta.length,2)
+  assert.equal(tables.Peserta[1][2],'PESERTA UJIAN')
+  assert.equal(JSON.parse(tables.Peserta[1][7]).guardian,'PENJAGA UJIAN')
   const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}
   deny('register',data)
   deny('register',{...data,name:'Other',birthPrefix:'170124'})
@@ -139,7 +141,7 @@ async function test(){
   assert.equal(post('list',{session:post('login',{portal:'participant',token:token('other@example.org')}).session}).rows.length,0)
   await node('logout').onclick()
   await callback({credential:token()})
-  assert(node('records').items[0].textContent.includes(data.name))
+  assert(node('records').items[0].textContent.includes(data.name.toLocaleUpperCase('ms-MY')))
   await callback({credential:token(owner)})
   assert(node('register').hidden && node('records').items[0].textContent.includes(email))
   assert(tables.Audit.length>1)
