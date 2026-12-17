@@ -33,35 +33,42 @@ function same(a,b){
   return !diff
 }
 // Verify Google RS256 against a fixed JWKS endpoint. Never follow token-supplied URLs.
+function loginCheck(ok,code){if(!ok)throw Error(code)}
 function claims(token,audience){
   const parts=token.split('.')
-  check(parts.length===3 && token.length<5000)
-  const decode=s=>Utilities.base64DecodeWebSafe(s)
+  loginCheck(parts.length===3 && token.length<5000,'GOOGLE_FORMAT')
+  const decode=s=>Utilities.base64DecodeWebSafe(s.padEnd(Math.ceil(s.length/4)*4,'='))
   const json=s=>JSON.parse(Utilities.newBlob(decode(s)).getDataAsString())
   const header=json(parts[0])
-  check(header.alg==='RS256' && header.kid)
+  loginCheck(header.alg==='RS256' && header.kid,'GOOGLE_FORMAT')
   const cache=CacheService.getScriptCache()
-  let keys=cache.get('jwks')
-  if(!keys){
-    keys=UrlFetchApp.fetch('https://www.googleapis.com/oauth2/v3/certs').getContentText()
-    cache.put('jwks',keys,600)
+  const matchingKey=keys=>JSON.parse(keys).keys.find(k=>k.kid===header.kid && k.kty==='RSA' && k.e==='AQAB')
+  const cached=cache.get('jwks')
+  let key=cached?matchingKey(cached):null
+  if(!key&&!cache.get('jwks-refresh')){
+    cache.put('jwks-refresh','1',20)
+    try{
+      const keys=UrlFetchApp.fetch('https://www.googleapis.com/oauth2/v3/certs').getContentText()
+      key=matchingKey(keys)
+      cache.put('jwks',keys,600)
+    }catch(_){throw Error('GOOGLE_KEYS')}
   }
-  const key=JSON.parse(keys).keys.find(k=>k.kid===header.kid && k.kty==='RSA' && k.e==='AQAB')
-  check(key)
+  loginCheck(key,'GOOGLE_KEYS')
   const n=hex(decode(key.n)), sig=hex(decode(parts[2]))
-  check(n.length>=512 && sig.length===n.length && sig<n)
+  loginCheck(n.length>=512 && sig.length===n.length && sig<n,'GOOGLE_SIGNATURE')
   const mod=BigInt('0x'+n), s=BigInt('0x'+sig)
   let x=s
   for(let i=0;i<16;i++)x=x*x%mod
   const digest=hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,parts[0]+'.'+parts[1]))
   const suffix='003031300d060960864801650304020105000420'+digest
-  check((x*s%mod).toString(16).padStart(n.length,'0')==='0001'+'f'.repeat(n.length-4-suffix.length)+suffix)
+  loginCheck((x*s%mod).toString(16).padStart(n.length,'0')==='0001'+'f'.repeat(n.length-4-suffix.length)+suffix,'GOOGLE_SIGNATURE')
   const c=json(parts[1]), now=Date.now()/1000
-  check(['accounts.google.com','https://accounts.google.com'].includes(c.iss) &&
-    c.aud===audience && (!c.azp||c.azp===audience) && c.sub && c.email_verified===true &&
-    c.exp>now && c.iat<=now+60 && c.iat>now-3600)
+  loginCheck(['accounts.google.com','https://accounts.google.com'].includes(c.iss) &&
+    c.aud===audience && (!c.azp||c.azp===audience),'GOOGLE_AUDIENCE')
+  loginCheck(c.exp>now && c.iat<=now+60 && c.iat>now-3600,'GOOGLE_EXPIRY')
+  loginCheck(c.sub && c.email_verified===true,'GOOGLE_EMAIL')
   const email=emailKey(c.email)
-  check(email.endsWith('@gmail.com')||c.hd)
+  loginCheck(email.endsWith('@gmail.com')||c.hd,'GOOGLE_EMAIL')
   return {email,rawEmail:c.email.trim().toLowerCase(),sub:c.sub}
 }
 function doGet(){
@@ -76,7 +83,12 @@ function doPost(e){
     result={ok:true,...handle(request)}
   }catch(error){
     if(['AGE','MYKAD','SLIP','SLIP_STATUS','SESSION'].includes(error.message))result.code=error.message
-    else if(request?.action==='login')result.code=request.portal==='admin'?'ADMIN_LOGIN':'GOOGLE_LOGIN'
+    else if(request?.action==='login'){
+      const known=['GOOGLE_FORMAT','GOOGLE_KEYS','GOOGLE_SIGNATURE','GOOGLE_AUDIENCE','GOOGLE_EXPIRY','GOOGLE_EMAIL','ADMIN_SUBJECT','LOGIN_AUDIT']
+      const code=known.includes(error.message)?error.message:'GOOGLE_LOGIN'
+      console.warn('Legasi Akhir sign-in: '+code)
+      result.code=code
+    }
   }
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON)
 }
@@ -102,7 +114,7 @@ function handle(q){
       const pinned=props.getProperty('ADMIN_SUB')
       if(google){
         check(google.rawEmail===ADMIN&&(typeof google.sub==='string')&&google.sub.length<=128)
-        if(pinned)check(google.sub===pinned)
+        if(pinned)loginCheck(google.sub===pinned,'ADMIN_SUBJECT')
         else props.setProperty('ADMIN_SUB',google.sub)
       }else check(pinned&&session.sub===pinned&&email===ADMIN)
     }else check(email!==ADMIN)
@@ -120,7 +132,7 @@ function handle(q){
     check(db.getName()==='Legasi Akhir 2027')
     const audit=action=>db.getSheetByName('Audit').appendRow([new Date(),action,id])
     if(q.action==='login'){
-      audit(admin?'adminLogin':'participantLogin')
+      try{audit(admin?'adminLogin':'participantLogin')}catch(_){throw Error('LOGIN_AUDIT')}
       return createSession(google.sub)
     }
     if(q.action==='logout'){

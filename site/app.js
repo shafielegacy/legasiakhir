@@ -15,6 +15,13 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       ADMIN_LOGIN:'Log masuk pentadbir gagal. Pilih akaun rasmi Syafie Legacy dan cuba semula.',
       GOOGLE_LOGIN:'Log masuk Google gagal. Cuba semula dengan akaun Google yang disahkan.',
       SESSION:'Sesi tamat atau tidak sah. Log masuk semula.',
+      GOOGLE_KEYS:'Kunci pengesahan Google sedang dikemas kini. Cuba semula sebentar lagi. (GOOGLE_KEYS)',
+      GOOGLE_SIGNATURE:'Pengesahan Google gagal. (GOOGLE_SIGNATURE)',
+      GOOGLE_AUDIENCE:'Konfigurasi log masuk Google tidak sepadan. (GOOGLE_AUDIENCE)',
+      GOOGLE_EXPIRY:'Pengesahan Google sudah tamat. Pilih akaun semula. (GOOGLE_EXPIRY)',
+      GOOGLE_EMAIL:'Google belum mengesahkan alamat e-mel ini. (GOOGLE_EMAIL)',
+      ADMIN_SUBJECT:'Identiti Google pentadbir tidak sepadan. (ADMIN_SUBJECT)',
+      LOGIN_AUDIT:'Log masuk disahkan tetapi rekod audit tidak dapat disimpan. (LOGIN_AUDIT)',
       MYKAD:'Tarikh lahir dalam nombor MyKad atau MyKid tidak sah.',
       SLIP:'Slip mesti berupa JPG, PNG atau PDF dengan saiz maksimum 1 MB.',
       SLIP_STATUS:'Status slip sudah berubah. Muat semula senarai.'})[value.code]||'')
