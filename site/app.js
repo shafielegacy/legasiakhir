@@ -60,16 +60,16 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     button.onclick=()=>run(handler)
     return button
   }
-  async function downloadSlip(id){
-    const {file,kind}=await request('slipDownload',{id})
+  async function downloadSlip(row){
+    const {file,kind}=await request('slipDownload',{id:row.id})
     const bytes=Uint8Array.from(atob(file),c=>c.charCodeAt(0))
     const url=URL.createObjectURL(new Blob([bytes],{type:slipTypes[kind]}))
     const link=document.createElement('a')
     link.href=url
-    link.download='slip-'+id+'.'+kind
+    link.download='bukti-bayaran-'+(row.slipNumber||row.id)+'.'+kind
     link.click()
     setTimeout(()=>URL.revokeObjectURL(url),1000)
-    el('message').textContent='Slip dimuat turun.'
+    el('message').textContent='Bukti bayaran dimuat turun.'
   }
   async function readSlip(file){
     const kind=Object.keys(slipTypes).find(key=>slipTypes[key]===file?.type)
@@ -100,7 +100,10 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     li.append(status)
     if(admin){
       if(!row.slip)return
-      li.append(control('Muat turun slip',()=>downloadSlip(row.id)))
+      li.append(control('Lihat slip pendaftaran',()=>{
+        showReceipt(row)
+        el('message').textContent='Slip pendaftaran tersedia untuk dicetak.'
+      }),control('Muat turun bukti bayaran',()=>downloadSlip(row)))
       if(row.slip==='PENDING'){
         for(const [label,state] of [['Sahkan slip','APPROVED'],['Tolak slip','REJECTED']])
           li.append(control(label,async()=>show(await request('slipReview',{id:row.id,status:state}),true)))
