@@ -28,9 +28,12 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       SLIP_STATUS:'Status slip sudah berubah. Muat semula senarai.'})[value.code]||'')
     return value
   }
-  async function run(fn,registration=false){
+  async function run(fn,registration=false,heading='Sedang memproses…'){
     if(busy)return
     busy=true
+    const loading=el('portal-loading')
+    el('loading-title').textContent=registration?'Menghantar pendaftaran…':heading
+    loading.hidden=false
     if(registration){
       el('register-button').disabled=true
       el('register-button-label').textContent='Menghantar…'
@@ -43,6 +46,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       el('message').textContent=message
       if(registration)registrationStatus(message,'error')
     }finally{
+      loading.hidden=true
       busy=false
       if(registration){
         el('register-button').disabled=false
@@ -158,8 +162,9 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     gis.initialize({client_id:cfg.client,callback:response=>run(async()=>{
       const {session,admin}=await request('login',{token:response.credential})
       auth={session}
+      el('loading-title').textContent='Memuatkan dashboard…'
       show(await request('list'),admin===true)
-    })})
+    },false,'Mengesahkan akaun Google…')})
     gis.renderButton(el('google'),{theme:'outline',size:'large'})
   }
   document.head.append(script)

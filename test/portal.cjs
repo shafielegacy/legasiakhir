@@ -118,9 +118,11 @@ async function test(){
   node('register-slip').files=[{type:'application/pdf',size:20}]
   const registration=submit('register')
   assert.equal(node('register-button').disabled,true)
+  assert.equal(node('portal-loading').hidden,false)
   assert.match(node('register-feedback').textContent,/Sedang memproses/)
   await registration
   assert.equal(node('register-button').disabled,false)
+  assert.equal(node('portal-loading').hidden,true)
   assert.match(node('register-feedback').textContent,/Permohonan diterima/)
   assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
   assert.equal(node('receipt-id').textContent,'0001')
