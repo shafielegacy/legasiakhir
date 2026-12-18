@@ -7,6 +7,10 @@ Portal pendaftaran khusus **satu program Legasi Akhir 2027**. Program berlangsun
 - [Checkpoint live serta bukti QC](docs/CHECKPOINT.md)
 - [Operasi, data dan rollback](docs/OPERATIONS.md)
 
+## Status semasa
+
+PWA **1.4.2** dan Apps Script **v9** (deployment aktif, sama dengan `gas/Code.gs`). QC 18 Disember 2026: sedia dengan syarat. Butiran dalam [CHECKPOINT](docs/CHECKPOINT.md).
+
 ## Mula QC
 
 Buka repo `shafielegacy/legasiakhir`, branch `main`. Frontend dalam `site/`, backend Apps Script dalam `gas/`, dan fixture sintetik dalam `test/`. Branch awal serta repo `shafielegacy/sleventhub` menerangkan sejarah asal. Keputusan QC untuk keluaran ini perlu berdasarkan kod repo Legasi Akhir.
