@@ -129,3 +129,69 @@ dialog[open] {animation:pop .35s cubic-bezier(.18,.82,.27,1.15) both;}
 
 #admin{width:auto}#google,details{margin:1rem 0}summary{cursor:pointer}#message{font-weight:600}#portal{margin-bottom:3rem}
 #google{min-height:44px}#admin{min-width:22px;min-height:22px;width:22px;height:22px;padding:0;vertical-align:middle}
+
+/* Clay Ceria */
+.clay {
+  --cream:#fffdf2;
+  --emerald:#176343;
+  --ink:#102f25;
+  --muted:#365748;
+  --gold:#fcda83;
+  --shadow:0 6px 0 #b2d0b8,0 13px 24px #173c241c,inset 0 2px 0 #fff;
+  background:radial-gradient(ellipse at 70% -12%,#f5fbdb,transparent 64%),#d8efdd;
+  color:var(--ink);
+}
+.clay .hero {
+  grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);
+  background:radial-gradient(ellipse at 90% 10%,#ffe5a0,transparent 58%),#f5fae9;
+  border:1px solid #fff;border-radius:40px;color:var(--ink);
+  box-shadow:0 12px 0 #90baa0,0 24px 40px #163b2530,inset 0 2px 0 #fff;
+}
+.clay .hero h1{font:900 clamp(3rem,7.8vw,6.2rem)/.94 system-ui,sans-serif;letter-spacing:-.07em}
+.clay .hero h1 em{font-style:normal;color:#ad3539}
+.clay .hero .eyebrow,.clay .hero-lead{color:var(--muted)}
+.clay .event-facts li,.clay .event-facts li:last-child{
+  border:1px solid #afc8ac;background:#fbfff3;box-shadow:0 4px 0 #b1ceb7,inset 0 1px 0 #fff;
+}
+.clay .event-facts strong,.clay .event-facts span{color:var(--ink)}
+.clay .event-facts li:last-child{background:#ffe6ab;border-color:#dfbc73;box-shadow:0 4px 0 #d3ad65}
+.clay .poster{padding:7px;background:#fff2c4;transform:rotate(-2deg);box-shadow:0 8px 0 #bf9954,0 16px 28px #1e3b262a}
+.clay .poster figcaption{font-size:.88rem;color:#442726}
+.clay .hero .hero-link{
+  min-height:50px;background:linear-gradient(150deg,#ffe5a3,#efbf5e);color:#392b18;
+  box-shadow:0 4px 0 #b38638,inset 0 2px 0 #fff7d4;
+}
+.clay .payment-contact a {color:#fff;background:linear-gradient(145deg,#257e55,#175638);border-color:#82c79d}
+.clay .payment-contact a:focus-visible{outline-color:#a52f38}
+.clay .workspace{background:#fbfff3;border:1px solid #fff;border-radius:28px;margin-block-start:2rem}
+.clay .guide-steps{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.clay .guide-steps li,.clay .register-section,.clay .report-stats>div{
+  background:#f7fbe9;border-color:#b8ceb4;border-radius:16px;box-shadow:0 4px 0 #d6e7d3;
+}
+.clay .register-section{padding:clamp(.85rem,3vw,1.35rem)}
+.clay input:not([type=checkbox]),.clay select,.clay textarea{background:#fff;border-color:#9bb69f}
+.clay button{min-height:44px;border-radius:15px;background:linear-gradient(150deg,#23784e,#155339);
+  box-shadow:0 4px 0 #0e412b,inset 0 2px 0 #ffffff32}
+.clay #register-button{min-height:52px}
+.clay button:disabled{cursor:wait;opacity:.8}
+.clay #portal-loading{background:#0d3429ad}
+.clay .loading-panel{width:min(21rem,100%);padding:1.7rem 1rem;border:2px solid #fff;
+  background:radial-gradient(ellipse at 80% 0%,#ffe1a0,transparent 58%),#f4fae8;
+  box-shadow:0 8px 0 #83b294,0 22px 48px #09291d90,inset 0 2px 0 #fff;
+}
+.clay .loading-emblem{border-radius:28px;background:#fff9e3;box-shadow:0 5px 0 #dcb769,inset 0 2px 0 #fff}
+.clay .loading-emblem::before{border-color:#d4e7ce;border-top-color:#176343;border-right-color:#bd743e}
+.clay #loading-title{margin-top:1rem}
+@media(max-width:730px){
+  .clay .hero{grid-template-columns:minmax(0,1fr);border-radius:28px}
+  .clay .poster{transform:none;max-width:none}
+  .clay .hero h1{font-size:clamp(2.85rem,11vw,4.1rem)}
+}
+@media(max-width:540px){
+  .clay .hero-link{width:100%;justify-content:center}
+  .clay .workspace{border-radius:22px}
+}
+@media print{
+  .clay:has(#receipt[open]){background:#fff}
+  .clay #portal-loading{display:none!important}
+}
