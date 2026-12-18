@@ -8,10 +8,10 @@
 <title>Legasi Akhir 2027 · Syafie Legacy</title>
 <link rel="icon" type="image/png" href="pwa-192.png">
 <link rel="apple-touch-icon" href="pwa-192.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
-<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.4.1">
+<link rel="stylesheet" href="style.css?v=1.4.1">
 <script src="config.js" defer></script>
-<script src="app.js?v=1.4.0" defer></script>
+<script src="app.js?v=1.4.1" defer></script>
 </head>
 <body class="clay">
 <header class="shell masthead">
@@ -19,7 +19,7 @@
   <span id="environment" class="tag">PENDAFTARAN DITUTUP</span>
 </header>
 <main class="shell">
-  <section class="hero">
+  <section class="hero" id="event-intro">
     <div class="hero-text">
       <p class="eyebrow">SYAFIE LEGACY</p>
       <h1>Legasi Akhir<br><em>2027</em></h1>
@@ -51,7 +51,7 @@
     </ol>
   </section>
   <section class="workspace" id="portal">
-    <h2>Pendaftaran peserta</h2>
+    <h2 id="portal-title" tabindex="-1">Pendaftaran peserta</h2>
 <p>Muat naik bukti pindahan bayaran dalam borang sebelum tekan Daftar peserta. Urus setia akan menyemak permohonan anda.</p>
 <p role="status" id="message">Pendaftaran belum dibuka.</p>
 <div id="login" hidden>
@@ -151,6 +151,7 @@
   <div class="receipt-controls"><button type="button" id="receipt-print">Cetak atau simpan PDF</button><button type="button" id="receipt-close">Tutup</button></div>
 </dialog>
 <style>
+#event-intro[hidden],#cara-daftar[hidden]{display:none!important}
 #portal-loading[hidden]{display:none}
 #portal-loading{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1rem;background:#08291fa0;backdrop-filter:blur(3px)}
 .loading-panel{min-width:min(18rem,100%);max-width:100%;padding:1.55rem 1.3rem 1.35rem;border:1px solid #cfab62;border-radius:1.4rem;text-align:center;color:#153e30;background:linear-gradient(145deg,#fffef7,#f7edcd);box-shadow:0 1rem 3rem #09291d78,inset 0 1px 2px #fff;animation:loading-enter .22s ease-out both}

@@ -222,6 +222,11 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       auth={session}
       el('loading-title').textContent='Memuatkan dashboard…'
       show(await request('list'),admin===true)
+      if(!admin){
+        el('event-intro').hidden=true
+        el('cara-daftar').hidden=true
+        el('portal-title').focus()
+      }
     },false,'Mengesahkan akaun Google…')})
     gis.renderButton(el('google'),{theme:'outline',size:'large'})
   }

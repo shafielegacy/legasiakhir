@@ -86,7 +86,7 @@ async function test(){
   if(!process.env.BROWSER_TEST){
   const fixtureSlip=Buffer.from('%PDF-1.7\nsynthetic').toString('base64')
   const nodes={}
-  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},showModal(){this.open=true},setCustomValidity(value){this.validationMessage=value},setAttribute(){},addEventListener(){},replaceChildren(...items){this.items=items}}
+  const node=id=>nodes[id]??={value:'',hidden:true,querySelector:()=>node('btn'),reset(){},focus(){},showModal(){this.open=true},setCustomValidity(value){this.validationMessage=value},setAttribute(){},addEventListener(){},replaceChildren(...items){this.items=items}}
   let callback
   const client={
     FileReader:class{readAsDataURL(){this.result='data:application/pdf;base64,'+fixtureSlip;this.onload()}},
@@ -100,6 +100,8 @@ async function test(){
   const submit=async id=>{node(id).onsubmit({preventDefault(){}});await new Promise(resolve=>setImmediate(resolve))}
   await callback({credential:token()})
   assert(!node('register').hidden)
+  assert.equal(node('event-intro').hidden,true)
+  assert.equal(node('cara-daftar').hidden,true)
   node('participant').value='Peserta Ujian'
   node('mykad').value='170124000000000'
   node('mykad').oninput()
