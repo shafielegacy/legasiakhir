@@ -24,6 +24,8 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       LOGIN_AUDIT:'Log masuk disahkan tetapi rekod audit tidak dapat disimpan. (LOGIN_AUDIT)',
       MYKAD:'Tarikh lahir dalam nombor MyKad atau MyKid tidak sah.',
       SLIP:'Slip mesti berupa JPG, PNG atau PDF dengan saiz maksimum 1 MB.',
+      BUSY:'Sistem sedang sibuk. Maklumat borang masih ada. Cuba lagi sebentar lagi.',
+      REGISTRATION_CONFLICT:'Nama ini sudah ada dalam rekod anda, tetapi umur atau telefon berbeza. Semak rekod sedia ada atau hubungi urus setia.',
       SLIP_LIMIT:'Nombor slip sudah mencapai had. Hubungi urus setia.',
       SLIP_STATUS:'Status slip sudah berubah. Muat semula senarai.'})[value.code]||'')
     return value
@@ -328,8 +330,9 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     mykad.setCustomValidity('')
     mykadFeedback.textContent=''
     mykad.setAttribute('aria-invalid','false')
-    el('message').textContent='Permohonan diterima. Menunggu pengesahan pendaftaran.'
-    registrationStatus('Permohonan diterima. Menunggu pengesahan pendaftaran.','success')
+    const message=result.code==='DUPLICATE'?'Permohonan ini sudah diterima. Slip sedia ada dipaparkan.':'Permohonan diterima. Menunggu pengesahan pendaftaran.'
+    el('message').textContent=message
+    registrationStatus(message,'success')
     showReceipt(result.rows.find(row=>row.id===result.registeredId))
   }
   el('logout').onclick=async()=>{

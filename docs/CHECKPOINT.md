@@ -16,3 +16,7 @@ Dikemas kini **18 Disember 2026 (MYT)**.
 | Bayaran | Pindahan manual dengan bukti wajib. Maybank automatik, M2E dan JomPAY masih belum diintegrasikan |
 
 Tiada data peribadi sebenar atau fail bukti bayaran disalin ke dokumentasi. Bukti penggunaan dummy terdahulu tidak meliputi semua kombinasi telefon, saiz fail, pemulihan sesi atau perlumbaan permintaan. QC untuk versi semasa mesti mengasingkan pemerhatian live, simulasi dan perkara yang belum disemak.
+
+## Susulan QC Claude · 18 Disember 2026
+
+Apps Script v9 dan frontend PWA 1.4.2. Cubaan pendaftaran semula oleh penjaga yang sama mendapatkan slip sedia ada jika nama, umur dan telefon sepadan. Nama peserta boleh mengandungi `@`. Kegagalan mendapatkan lock memulangkan `BUSY`, dengan mesej cuba lagi tanpa mengosongkan borang. Ujian fixture lulus untuk respons pendua, nama `@` dan laluan `BUSY` sintetik. Persaingan lock sebenar belum diuji.

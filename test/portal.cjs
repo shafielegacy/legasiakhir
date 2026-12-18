@@ -6,7 +6,7 @@ const key={...publicKey.export({format:'jwk'}),kid:'test'}
 const email='tester@example.org', owner='shafielegacykelasmengaji@gmail.com'
 const cfg={MODE:'LIVE',CLIENT:'example',SHEET:'mock',SECRET:crypto.randomBytes(32).toString('hex'),ADMIN_SUB:'official'}
 const cache=new Map(),tables={},mail=[]
-let now=Date.now()
+let now=Date.now(), lockAvailable=true
 function token(address=email,overrides={}){
   const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url')
   const data=enc({kid:'test',alg:'RS256'})+'.'+enc({iss:'accounts.google.com',aud:cfg.CLIENT,sub:'official',email:address,email_verified:true,hd:'example.org',iat:now/1000,exp:now/1000+1800,...overrides})
@@ -20,7 +20,7 @@ const context=vm.createContext({
   UrlFetchApp:{fetch:url=>{assert.equal(url,'https://www.googleapis.com/oauth2/v3/certs');return {getContentText:()=>JSON.stringify({keys:[key]})}}},
   CacheService:{getScriptCache:()=>({get:k=>k.startsWith("cool:")&&cache.get(k)<=now?null:cache.get(k),put:(k,v)=>cache.set(k,k.startsWith("cool:")?now+60000:v),remove:k=>cache.delete(k)})},
   PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...cfg}),getProperty:k=>cfg[k],setProperty:(k,v)=>cfg[k]=v})},
-  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+  LockService:{getScriptLock:()=>({tryLock(){return lockAvailable},releaseLock(){}})},
   SpreadsheetApp:{flush(){},openById:id=>{
     assert.equal(id,'mock')
     function open(name){
@@ -48,6 +48,9 @@ async function test(){
   assert.equal(context.participantAge('170123'),10)
   assert.throws(()=>context.participantAge('170124'),/AGE/)
   assert.throws(()=>context.participantAge('170229'),/MYKAD/)
+  lockAvailable=false
+  assert.equal(post('login',{token:token()}).code,'BUSY')
+  lockAvailable=true
   cfg.MODE='CLOSED'
   deny('send',{email})
   cfg.MODE='LIVE'
@@ -102,7 +105,7 @@ async function test(){
   assert(!node('register').hidden)
   assert.equal(node('event-intro').hidden,true)
   assert.equal(node('cara-daftar').hidden,true)
-  node('participant').value='Peserta Ujian'
+  node('participant').value='Peserta Ujian @ Ali'
   node('mykad').value='170124000000000'
   node('mykad').oninput()
   assert.equal(node('mykad').value,'170124-00-0000')
@@ -129,10 +132,10 @@ async function test(){
   assert.equal(node('receipt-status').textContent,'Menunggu pengesahan pendaftaran')
   assert.equal(node('receipt-id').textContent,'0001')
   assert.equal(tables.Peserta.length,2)
-  assert.equal(tables.Peserta[1][2],'PESERTA UJIAN')
+  assert.equal(tables.Peserta[1][2],'PESERTA UJIAN @ ALI')
   assert.equal(JSON.parse(tables.Peserta[1][7]).guardian,'PENJAGA UJIAN')
-  const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}
-  deny('register',data)
+  const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian @ Ali',birthPrefix:'150123',phone:'0100000000'}
+  assert.equal(post('register',data).code,'DUPLICATE')
   deny('register',{...data,name:'Other',birthPrefix:'170124'})
   const participantId=tables.Peserta[1][0]
   const slip={id:participantId,kind:'pdf',file:Buffer.from('%PDF-1.7\nsynthetic').toString('base64')}
@@ -188,7 +191,7 @@ async function test(){
     await page.reload()
     await page.click('#google')
     await page.waitForSelector('#register')
-    await page.fill('#participant','Peserta Ujian')
+    await page.fill('#participant','Peserta Ujian @ Ali')
     await page.fill('#mykad','150123000000')
     await page.fill('#phone','0100000000')
     for(const key of ['guardian','school','allergy','health','emergency','emergencyRelationship','emergencyPhone','payer','paidOn','reference'])
@@ -202,8 +205,8 @@ async function test(){
     await page.click('#receipt-close')
     await page.waitForSelector('#records li')
     assert.equal(tables.Peserta.length,2)
-    const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian',birthPrefix:'150123',phone:'0100000000'}
-    deny('register',data)
+    const data={session:post('login',{portal:'participant',token:token()}).session,name:'Peserta Ujian @ Ali',birthPrefix:'150123',phone:'0100000000'}
+    assert.equal(post('register',data).code,'DUPLICATE')
     deny('register',{...data,name:'Other',birthPrefix:'170124'})
     assert.equal(post('list',{session:post('login',{portal:'participant',token:token('other@example.org')}).session}).rows.length,0)
     await Promise.all([page.waitForEvent('load'),page.click('#logout')])

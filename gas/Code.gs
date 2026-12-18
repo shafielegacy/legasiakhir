@@ -82,7 +82,7 @@ function doPost(e){
     request=JSON.parse(e.postData.contents)
     result={ok:true,...handle(request)}
   }catch(error){
-    if(['AGE','MYKAD','SLIP','SLIP_STATUS','SLIP_LIMIT','SESSION'].includes(error.message))result.code=error.message
+    if(['AGE','MYKAD','SLIP','SLIP_STATUS','SLIP_LIMIT','SESSION','BUSY','REGISTRATION_CONFLICT'].includes(error.message))result.code=error.message
     else if(request?.action==='login'){
       const known=['GOOGLE_FORMAT','GOOGLE_KEYS','GOOGLE_SIGNATURE','GOOGLE_AUDIENCE','GOOGLE_EXPIRY','GOOGLE_EMAIL','ADMIN_SUBJECT','LOGIN_AUDIT']
       const code=known.includes(error.message)?error.message:'GOOGLE_LOGIN'
@@ -99,7 +99,7 @@ function handle(q){
   const mac=s=>hex(Utilities.computeHmacSha256Signature(s,cfg.SECRET))
   const google=q.action==='login'&&typeof q.token==='string'?claims(q.token,cfg.CLIENT):null
   const lock=LockService.getScriptLock()
-  lock.waitLock(5000)
+  if(!lock.tryLock(5000))throw Error('BUSY')
   try{
     check(props.getProperty('MODE')===cfg.MODE)
     const now=Date.now(), cache=CacheService.getScriptCache()
@@ -179,13 +179,18 @@ function handle(q){
       tab.getRange(index,1,1,record.length).setValues([record])
       byId.set(participantId,{row:record,index})
     }
+    const participantList=()=>rows.map(r=>({id:r[0],name:r[2],age:r[3],slipNumber:String(r[8]).padStart(4,'0'),slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4],profile:r[7]?JSON.parse(r[7]):null}:{})}))
     let registeredId
     if(q.action==='register'){
       const name=String(q.name||'').trim().replace(/\s+/g,' ')
       const age=participantAge(q.birthPrefix)
-      check(/^[\p{L}][\p{L}\p{M} .’'/-]{1,99}$/u.test(name) &&
+      check(/^[\p{L}][\p{L}\p{M} .’'/@-]{1,99}$/u.test(name) &&
         /^01\d{8,9}$/.test(q.phone))
-      check(!rows.some(r=>r[2].toLowerCase()===name.toLowerCase()))
+      const existing=rows.find(r=>r[2].toLowerCase()===name.toLowerCase())
+      if(existing){
+        if(Number(existing[3])!==age||String(existing[4]).replace(/^'/,'')!==q.phone)throw Error('REGISTRATION_CONFLICT')
+        return {code:'DUPLICATE',registeredId:existing[0],rows:participantList()}
+      }
       registeredId=mac('registration:'+id+':'+name.toLowerCase()).slice(0,24)
       const profile=q.profile
       const clean=(value,max,required=false)=>{
@@ -234,6 +239,6 @@ function handle(q){
       }
     }
     if(q.action!=='register')audit(q.action)
-    return {registeredId,rows:rows.map(r=>({id:r[0],name:r[2],age:r[3],slipNumber:String(r[8]).padStart(4,'0'),slip:byId.get(r[0])?.row[3]||'',...(admin?{email:r[6],phone:r[4],profile:r[7]?JSON.parse(r[7]):null}:{})}))}
+    return {registeredId,rows:participantList()}
   }finally{try{SpreadsheetApp.flush()}finally{lock.releaseLock()}}
 }
