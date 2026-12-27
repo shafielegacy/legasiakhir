@@ -9,7 +9,7 @@ Portal pendaftaran khusus **satu program Legasi Akhir 2027**. Program berlangsun
 
 ## Status semasa
 
-PWA **1.4.2** dan Apps Script **v9** (deployment aktif, sama dengan `gas/Code.gs`). QC 18 Disember 2026: sedia dengan syarat. Butiran dalam [CHECKPOINT](docs/CHECKPOINT.md).
+PWA **1.4.3** (27 Dis 2026: kad akaun bank Maybank Syafie Legacy, langkah daftar berwarna, kad log masuk Google lebih besar, footer, loading & popup 3D) dan Apps Script **v9** (deployment aktif, sama dengan `gas/Code.gs`). QC 18 Disember 2026: sedia dengan syarat. Butiran dalam [CHECKPOINT](docs/CHECKPOINT.md).
 
 ## Mula QC
 

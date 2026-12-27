@@ -36,3 +36,14 @@ Keputusan: **sedia dengan syarat**.
 ### Perbezaan manifest
 
 Manifest dalam editor Apps Script berbeza sedikit daripada `gas/appsscript.json`: zon masa `Asia/Singapore` (repo `Asia/Kuala_Lumpur`, kedua-duanya UTC+8) dan blok `webapp` (`USER_DEPLOYING`, `ANYONE_ANONYMOUS`) yang tiada dalam repo. Kod menggunakan `Asia/Kuala_Lumpur` secara eksplisit, jadi tiada kesan tingkah laku. Selaraskan dalam keluaran backend seterusnya.
+
+## Kemas kini frontend · 27 Disember 2026 (PWA 1.4.3)
+
+Frontend sahaja; backend kekal Apps Script v9.
+
+- Nombor akaun **Maybank Syafie Legacy 5041 0644 1472** dipaparkan terus dengan butang Salin (disahkan pemilik 27 Dis). WhatsApp Ustaz Shafie kekal untuk soalan.
+- Kad "Cara daftar" berwarna dan timbul, 5 lajur di desktop, 3+2 di tablet, 1 lajur di telefon.
+- Kad log masuk penjaga; butang Google `filled_blue`, pill, lebar sehingga 320px dan diskala 1.18× di desktop.
+- Footer berkad (Notis privasi, Hubungi urus setia).
+- Loading 3D di tengah skrin (emblem berputar paksi Y, gelang 3D) dan popup `#notice` 3D untuk ralat serta makluman (slip diterima, slip disahkan/ditolak). Slip pendaftaran (`#receipt`) juga masuk dengan animasi 3D.
+- `node test/portal.cjs` LULUS. Paparan desktop 1300px dan telefon 390px disemak melalui render tempatan (mock Google). NOT VERIFIED: paparan live selepas publish dan butang Google sebenar.

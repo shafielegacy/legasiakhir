@@ -2,6 +2,22 @@
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 const el=id=>document.getElementById(id)
 const cfg=window.portalConfig
+const copyAccount=el('copy-account')
+copyAccount.onclick=async()=>{
+  const number='504106441472'
+  try{await navigator.clipboard.writeText(number);copyAccount.textContent='Disalin ✓'}
+  catch(e){copyAccount.textContent='5041 0644 1472'}
+  setTimeout(()=>{copyAccount.textContent='Salin'},2000)
+}
+function notice(title,text,kind='success'){
+  const box=el('notice')
+  el('notice-title').textContent=title
+  el('notice-text').textContent=text
+  el('notice-icon').textContent=kind==='error'?'!':'✓'
+  box.setAttribute('data-kind',kind)
+  if(!box.open)box.showModal()
+}
+el('notice-close').onclick=()=>el('notice').close()
 if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
   el('environment').textContent='PENDAFTARAN'
   el('login').hidden=false
@@ -47,6 +63,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       const message=error.message||'Permintaan gagal. Semak akses atau pendaftaran sedia ada. Log masuk semula jika sesi tamat.'
       el('message').textContent=message
       if(registration)registrationStatus(message,'error')
+      notice('Tidak berjaya',message,'error')
     }finally{
       loading.hidden=true
       busy=false
@@ -112,7 +129,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
       }),control('Muat turun bukti bayaran',()=>downloadSlip(row)))
       if(row.slip==='PENDING'){
         for(const [label,state] of [['Sahkan slip','APPROVED'],['Tolak slip','REJECTED']])
-          li.append(control(label,async()=>show(await request('slipReview',{id:row.id,status:state}),true)))
+          li.append(control(label,async()=>{show(await request('slipReview',{id:row.id,status:state}),true);notice(state==='APPROVED'?'Slip disahkan':'Slip ditolak',row.name+(state==='APPROVED'?' telah disahkan.':' ditolak. Penjaga perlu hantar slip baharu.'),state==='APPROVED'?'success':'error')}))
       }
       return
     }
@@ -125,6 +142,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
     li.append(input,control('Hantar slip',async()=>{
       show(await request('slipUpload',{id:row.id,...await readSlip(input.files[0])}))
       el('message').textContent='Slip diterima dan menunggu semakan.'
+      notice('Slip diterima','Bukti bayaran diterima dan menunggu semakan urus setia.')
     }))
   }
   let isAdmin=false
@@ -230,7 +248,7 @@ if(cfg.mode==='LIVE'&&cfg.endpoint&&cfg.client){
         el('portal-title').focus()
       }
     },false,'Mengesahkan akaun Google…')})
-    gis.renderButton(el('google'),{theme:'outline',size:'large'})
+    gis.renderButton(el('google'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',logo_alignment:'left',width:Math.max(220,Math.min(320,(el('google').clientWidth||320)-8))})
   }
   document.head.append(script)
 
